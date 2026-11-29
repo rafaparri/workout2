@@ -634,6 +634,14 @@ function wo2WeekPDF(plan, memoText){
           doc.setFont('helvetica','normal'); doc.setFontSize(8.8); doc.setTextColor(70,70,70);
           doc.splitTextToSize(T('Análisis de técnica (IA): ' + v.analysis.text), cW - 10).forEach(l=>{ brk(4.6); doc.text(l, mX + 6, y); y += 4.2; });
           doc.setFontSize(9.5); y += 1.5;
+          const FR = (typeof window !== 'undefined' && window.WO2_FRAMES) ? window.WO2_FRAMES[v.id] : null;
+          if (FR && FR.img){
+            const iw = Math.min(cW - 12, 125), ih = iw * (FR.h || 1) / (FR.w || 1);
+            brk(ih + 8);
+            doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120,120,120);
+            doc.text(T('Fotogramas analizados (el número de cada uno es el que cita el análisis):'), mX + 6, y + 2); y += 4;
+            try{ doc.addImage(FR.img, 'JPEG', mX + 6, y, iw, ih); y += ih + 4; }catch(e){}
+          }
         }
       });
     }

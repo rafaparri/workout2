@@ -602,6 +602,8 @@ PDF_VIDEOS = """  { const vids = wo2VideosForPdf();
           doc.setFontSize(9); doc.setTextColor(70,70,70);
           doc.splitTextToSize(stripEmojiForPDF('Analisis de tecnica (IA): ' + v.analysis), contentW - 4).forEach(l=>{ checkPageBreak(5); doc.text(l, marginX + 4, y); y += 4.4; });
           doc.setFontSize(10); y += 2;
+          const FR = window.WO2_FRAMES ? window.WO2_FRAMES[v.id] : null;
+          if (FR && FR.img){ const iw = Math.min(contentW - 8, 125), ih = iw * (FR.h||1) / (FR.w||1); checkPageBreak(ih + 6); try{ doc.addImage(FR.img, 'JPEG', marginX + 4, y, iw, ih); y += ih + 4; }catch(e){} }
         }
       });
       y += 3;

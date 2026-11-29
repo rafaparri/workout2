@@ -274,7 +274,7 @@ function wo2VideosForPdf(){
     const name = entry ? (entry.name || ('Código ' + entry.code)) : (v.label || 'Serie');
     const dn = (typeof DAY_NAMES !== 'undefined' && DAY_NAMES[v.day]) || v.day || '';
     const d = new Date(v.createdAt || Date.now());
-    return { text: (c.day ? '' : dn + ' · ') + name + ' · ' + d.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }), link: wo2VideoPage(v, name), analysis: v.analysis && v.analysis.text || '' };
+    return { text: (c.day ? '' : dn + ' · ') + name + ' · ' + d.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }), link: wo2VideoPage(v, name), analysis: v.analysis && v.analysis.text || '', id: v.id };
   });
 }
 

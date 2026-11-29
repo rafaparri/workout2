@@ -266,6 +266,7 @@ async function wo2CLPrepare(plan, d){
       const ctx = wo2IAContext(v);
       const blob = await wo2CLSheet(pack, (v.label || ctx.exercise), i + 1);
       files.push(new File([blob], 'video-' + (i + 1) + '.jpg', { type:'image/jpeg' }));
+      try{ await wo2FramesStore(v.id, blob); }catch(e){}
       items.push(ctx);
     }
     WO2CL.pack = { files, text: wo2CLPrompt(items), ids: vids.map(v=> v.id) };
@@ -316,6 +317,7 @@ async function wo2CLPaste(plan, d, typed){
   });
   if (!n){ WO2CL.err = 'El texto no corresponde a los vídeos de este día.'; render(); return; }
   WO2.videos = list;
+  try{ wo2FramesPrefetch(ids); }catch(e){}
   try{ await WO2.base.collection('progress').doc('videos').set({ list, updatedAt: Date.now() }, { merge:true }); WO2CL.err = ''; WO2CL.ok = n + (n === 1 ? ' análisis guardado' : ' análisis guardados') + '. Lo verás en cada ejercicio y en los informes.'; WO2CL.showBox = false; }
   catch(e){ WO2CL.err = 'No se ha podido guardar: ' + (e.message || e); }
   render();
@@ -381,4 +383,46 @@ function wo2IADayBox(plan, d){
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ()=> setTimeout(run, 800)); else setTimeout(run, 800);
   window.addEventListener('hashchange', ()=>{ tries = 0; run(); });
+})();
+
+// ===== Imagen de fotogramas para los informes (la ven atleta y entrenador) =====
+// Se guarda reducida en progress/frames_<id> { img, w, h } y se cachea en WO2_FRAMES.
+window.WO2_FRAMES = window.WO2_FRAMES || {};
+function wo2FramesShrink(blob){
+  return new Promise((res, rej)=>{
+    const u = URL.createObjectURL(blob), im = new Image();
+    im.onload = ()=>{
+      const W = Math.min(1000, im.naturalWidth), H = Math.round(im.naturalHeight * W / im.naturalWidth);
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      c.getContext('2d').drawImage(im, 0, 0, W, H); URL.revokeObjectURL(u);
+      res({ img: c.toDataURL('image/jpeg', 0.6), w: W, h: H });
+    };
+    im.onerror = ()=>{ URL.revokeObjectURL(u); rej(new Error('imagen')); };
+    im.src = u;
+  });
+}
+async function wo2FramesStore(id, blob){
+  const f = await wo2FramesShrink(blob);
+  WO2_FRAMES[id] = f;
+  await WO2.base.collection('progress').doc('frames_' + id).set(Object.assign({ at: Date.now() }, f));
+}
+const WO2_FRAMES_ASKED = {};
+function wo2FramesPrefetch(ids){
+  if (!WO2 || !WO2.base) return;
+  ids.forEach(id=>{
+    if (!id || WO2_FRAMES[id] !== undefined || WO2_FRAMES_ASKED[id]) return;
+    WO2_FRAMES_ASKED[id] = true;
+    WO2.base.collection('progress').doc('frames_' + id).get().then(sn=>{
+      WO2_FRAMES[id] = sn.exists && sn.data().img ? sn.data() : null;
+    }).catch(()=>{ WO2_FRAMES[id] = null; });
+  });
+}
+// Al cargar, trae las imágenes de los vídeos ya analizados (para los informes)
+(function(){
+  let n = 0;
+  const go = ()=>{
+    if (typeof WO2 === 'undefined' || !WO2.base || !Array.isArray(WO2.videos)){ if (++n < 60) setTimeout(go, 1000); return; }
+    wo2FramesPrefetch(WO2.videos.filter(v=> v.analysis && v.analysis.text).map(v=> v.id));
+  };
+  setTimeout(go, 1500);
 })();
