@@ -7,16 +7,16 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20261128200918';</script>
-<script src="update.js?v=20261128200918"></script>
+<script>window.WO2_VERSION='20261129211403';</script>
+<script src="update.js?v=20261129211403"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="firebase-init.js?v=20261128200918"></script>
-<script src="branding.js?v=20261128200918"></script>
-<script src="roles.js?v=20261128200918"></script>
+<script src="firebase-init.js?v=20261129211403"></script>
+<script src="branding.js?v=20261129211403"></script>
+<script src="roles.js?v=20261129211403"></script>
 <style>
 
 :root{
@@ -1507,6 +1507,21 @@ function wo2VideoLink(v, title){
   return v.link;
 }
 
+// ---------- Incidencias: lo que no se hizo ----------
+function wo2WeekIssues(W){
+  const out = [];
+  W.days.forEach(D=>{
+    if (D.movedTo || !D.blocks.length) return;
+    if (D.off){ out.push({ day: D.name, what: 'Día no entrenado', why: wo2ReasonText(D.off), kind:'off' }); return; }
+    const trained = D.blocks.some(b=> b.rows.some(r=> r.rating || r.off));
+    D.blocks.forEach(b=> b.rows.forEach(r=>{
+      if (r.off) out.push({ day: D.name, what: b.name + ' · ' + r.kg + ' ' + r.sr, why: r.res, kind:'off' });
+      else if (!r.rating && trained) out.push({ day: D.name, what: b.name + ' · ' + r.kg + ' ' + r.sr, why: 'Sin marcar (¿no hecho?)', kind:'unmarked' });
+    }));
+  });
+  return out;
+}
+
 // ---------- Texto (copiar / compartir) ----------
 function wo2WeekText(plan, memoText){
   const W = wo2WeekData(plan), L = [];
@@ -1514,6 +1529,10 @@ function wo2WeekText(plan, memoText){
   L.push('INFORME SEMANAL — ' + wk);
   L.push('Atleta: ' + getActiveUser().name);
   L.push('Días entrenados: ' + W.trained + '/' + W.planned + ' · Series hechas: ' + W.sDone + '/' + W.sTot + ' · Tonelaje: ' + W.ton + ' kg' + (W.timeMs ? ' · Tiempo total: ' + wo2Dur(W.timeMs) : ''));
+  const ISS = wo2WeekIssues(W);
+  L.push('');
+  if (ISS.length){ L.push('⚠ LO QUE NO SE HIZO ESTA SEMANA:'); ISS.forEach(it=> L.push('  · ' + it.day + ' — ' + it.what + ' → ' + it.why)); }
+  else L.push('✓ Se hizo todo lo programado.');
   W.days.forEach(D=>{
     L.push('');
     L.push('=== ' + D.name.toUpperCase() + (D.dateStr ? ' · ' + D.dateStr : '') + (D.dur ? ' · Duración: ' + (D.dur.running ? 'en curso' : wo2Dur(D.dur.ms) + ' (' + wo2Hm(D.dur.start) + '–' + wo2Hm(D.dur.end) + ')') : '') + ' ===');
@@ -1611,7 +1630,10 @@ function wo2WeekReading(W){
     if (D.feeling === 'mal') why.push('sensación mala');
     if (D.avg != null && D.avg < 3) why.push('valoración ' + D.avg.toFixed(1));
     const offN = D.blocks.reduce((a,b)=> a + b.rows.filter(r=> r.off).length, 0);
-    if (offN) why.push(offN + (offN === 1 ? ' serie sin hacer' : ' series sin hacer'));
+    if (offN) why.push(offN + (offN === 1 ? ' peso sin hacer' : ' pesos sin hacer'));
+    const trainedD = D.blocks.some(b=> b.rows.some(r=> r.rating || r.off));
+    const unN = trainedD ? D.blocks.reduce((a,b)=> a + b.rows.filter(r=> !r.off && !r.rating).length, 0) : 0;
+    if (unN) why.push(unN + (unN === 1 ? ' peso sin marcar' : ' pesos sin marcar'));
     if (why.length) watch.push(D.name + ' (' + why.join(', ') + ')');
   });
   L.push(watch.length ? 'A vigilar: ' + watch.join('; ') + '.' : 'Sin días a vigilar esta semana.');
@@ -1697,12 +1719,39 @@ function wo2WeekPDF(plan, memoText){
   }
   const RC = { 1:[200,70,40], 2:[214,110,30], 3:[47,111,228], 4:[47,111,228], 5:[80,110,25] };
 
+  // Lo que no se hizo (antes del detalle de los días, para que se vea)
+  const ISS = wo2WeekIssues(W);
+  {
+    brk(18);
+    const h = 9 + Math.max(1, ISS.length) * 5.4 + 3;
+    doc.setFillColor.apply(doc, ISS.length ? [253,236,234] : [234,245,236]);
+    doc.setDrawColor.apply(doc, ISS.length ? [200,60,60] : [80,140,90]);
+    doc.roundedRect(mX, y, cW, h, 2, 2, 'FD');
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor.apply(doc, ISS.length ? [170,40,40] : [50,110,60]);
+    doc.text(T(ISS.length ? 'LO QUE NO SE HIZO ESTA SEMANA' : 'SE HIZO TODO LO PROGRAMADO'), mX + 4, y + 6.5);
+    let yy = y + 12;
+    ISS.forEach(it=>{
+      doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(40,40,40);
+      const head = T(it.day + ' · ');
+      doc.text(head, mX + 4, yy);
+      const w0 = doc.getTextWidth(head);
+      doc.setFont('helvetica','normal');
+      const rest = doc.splitTextToSize(T(it.what + '  →  '), cW - 70 - w0)[0];
+      doc.text(rest, mX + 5.5 + w0, yy);
+      doc.setFont('helvetica','bold'); doc.setTextColor.apply(doc, it.kind === 'unmarked' ? [214,110,30] : [200,60,60]);
+      doc.text(doc.splitTextToSize(T(it.why), 64)[0], pageW - mX - 4, yy, { align:'right' });
+      yy += 5.4;
+    });
+    y += h + 5;
+  }
+
   // Días
   W.days.forEach(D=>{
     brk(22);
     doc.setFillColor(201,154,46); doc.rect(mX, y, 2.2, 8, 'F');
     doc.setFont('helvetica','bold'); doc.setFontSize(12.5); doc.setTextColor(25,25,25);
     doc.text(T(D.name.toUpperCase() + (D.dateStr ? '  ·  ' + D.dateStr : '')), mX + 5, y + 6);
+    const dayTrained = !D.off && D.blocks.some(b=> b.rows.some(r=> r.rating || r.off));
     doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(80,80,80);
     const durTxt = D.dur ? ('Duración: ' + (D.dur.running ? 'en curso' : wo2Dur(D.dur.ms) + '  (' + wo2Hm(D.dur.start) + ' - ' + wo2Hm(D.dur.end) + ')')) : (D.blocks.length && !D.off && !D.movedTo ? 'Duración: sin cronometrar' : '');
     if (durTxt) doc.text(T(durTxt), pageW - mX, y + 6, { align:'right' });
@@ -1722,8 +1771,8 @@ function wo2WeekPDF(plan, memoText){
         b.rows.forEach((r, ri)=>{
           rows.push({
             group: bi,
-            cells: [ ri === 0 ? b.name + (b.from ? '\n(del ' + DAY_NAMES[b.from] + ')' : '') + (b.dur ? '\nTiempo: ' + b.dur : '') : '', r.kg, r.sr, r.res, ri === 0 ? (b.note || '') : '' ],
-            styles: [ { bold:true }, { bold:true }, {}, { color: r.off ? [200,60,60] : (r.rating ? RC[r.rating] : [150,150,150]), bold: !!(r.off || r.rating) }, { color:[90,90,90] } ]
+            cells: [ ri === 0 ? b.name + (b.from ? '\n(del ' + DAY_NAMES[b.from] + ')' : '') + (b.dur ? '\nTiempo: ' + b.dur : '') : '', r.kg, r.sr, (!r.off && !r.rating && dayTrained ? 'SIN MARCAR (¿no hecho?)' : r.res), ri === 0 ? (b.note || '') : '' ],
+            styles: [ { bold:true }, { bold:true }, {}, { color: r.off ? [200,60,60] : (r.rating ? RC[r.rating] : (dayTrained ? [214,110,30] : [150,150,150])), bold: !!(r.off || r.rating || dayTrained) }, { color:[90,90,90] } ]
           });
         });
       });
@@ -1921,6 +1970,30 @@ function wo2WeekPDF(plan, memoText){
   }
   const fileWeek = (plan.meta && plan.meta.week != null) ? ('semana' + plan.meta.week) : 'programacion';
   doc.save('informe-semanal-' + fileWeek + '.pdf');
+}
+
+// ===== «Terminar ejercicio»: ¿qué pasa con los pesos que quedan sin marcar? =====
+function wo2StopExercise(plan, day, exIdx, entry, goLast){
+  const left = [];
+  (entry.sets || []).forEach((s, si)=>{ if (!wo2SetResolved(plan, day, exIdx, si)) left.push(si); });
+  if (!left.length || typeof wo2Modal !== 'function' || !wo2CanEdit()){ goLast(); return; }
+  wo2Modal('Terminar ejercicio', (body, close)=>{
+    const p = document.createElement('div'); p.className = 'wo2-lbl';
+    p.textContent = 'Quedan ' + left.length + (left.length === 1 ? ' peso sin marcar: ' : ' pesos sin marcar: ') + left.map(si=> kgDisplayText(entry.sets[si])).join(', ') + '. ¿Los dejas sin hacer?';
+    body.appendChild(p);
+    const get = wo2ReasonPicker(body, { reason: null });
+    const yes = document.createElement('button'); yes.className = 'wo2-save'; yes.textContent = 'Sí, no los hice (se marcan como «no hecho»)';
+    yes.onclick = ()=>{
+      const r = get();
+      left.forEach(si=>{ wo2X().setOff[checkKey(plan, day, exIdx, si)] = Object.assign({ mode:'all', at: Date.now() }, r); });
+      try{ recordDayDate(plan, day); }catch(e){}
+      wo2Save(); close(); goLast();
+    };
+    body.appendChild(yes);
+    const no = document.createElement('button'); no.className = 'wo2-link'; no.textContent = 'No, los hice: los marcaré después';
+    no.onclick = ()=>{ close(); goLast(); };
+    body.appendChild(no);
+  });
 }
 
 </script>
@@ -4765,7 +4838,7 @@ function renderFlashcardOverlay(plan){
 
     const stopBtn = el('button', null, '⏹ Terminar ejercicio');
     stopBtn.style.cssText = 'width:100%;margin-top:10px;background:var(--surface-2);border:3px solid var(--red);color:var(--red);font-family:ArchivoBlack,sans-serif;font-weight:700;font-size:21px;padding:17px 0;border-radius:12px;cursor:pointer;';
-    stopBtn.onclick = ()=>{ stopSpeaking(); dismissRestTimer(); goToCard(totalCards-1, 'next'); };
+    stopBtn.onclick = ()=>{ stopSpeaking(); dismissRestTimer(); const goLast = ()=> goToCard(totalCards-1, 'next'); if (typeof wo2StopExercise === 'function') wo2StopExercise(plan, day, exIdx, entry, goLast); else goLast(); };
     card.appendChild(stopBtn);
 
     const listenBtn = el('button', null, '🔊 Escuchar');
@@ -8377,7 +8450,7 @@ function wo2ShowBootError(msg){
 })();
 
 </script>
-<script src="competicion.js?v=20261128200918"></script>
+<script src="competicion.js?v=20261129211403"></script>
 <script>
 // WorkOut 2.0 · Competiciones en la app del atleta (lo inserta build_entreno.py).
 // Lee sus fichas de competición en  WO2.base/competitions/{compId}  y las
@@ -8501,7 +8574,7 @@ function wo2RenderCompsScreen(){
 }
 
 </script>
-<script src="google-config.js?v=20261128200918"></script>
+<script src="google-config.js?v=20261129211403"></script>
 <script>
 // ===== WorkOut 2.0 · Vídeos de las series en Google Drive =====
 // Cada vídeo grabado (o añadido) se guarda primero en el móvil, en una cola,
