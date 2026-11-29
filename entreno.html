@@ -7,16 +7,16 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20261129211403';</script>
-<script src="update.js?v=20261129211403"></script>
+<script>window.WO2_VERSION='20261129212627';</script>
+<script src="update.js?v=20261129212627"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="firebase-init.js?v=20261129211403"></script>
-<script src="branding.js?v=20261129211403"></script>
-<script src="roles.js?v=20261129211403"></script>
+<script src="firebase-init.js?v=20261129212627"></script>
+<script src="branding.js?v=20261129212627"></script>
+<script src="roles.js?v=20261129212627"></script>
 <style>
 
 :root{
@@ -1468,16 +1468,19 @@ function wo2WeekData(plan){
         const e = plan.days[sd][i];
         const rows = e.sets.map((s, si)=>{
           sTot++;
-          const res = wo2SetResolved(plan, sd, i, si);
-          if (res) sDone++;
-          const r = normalizeCheck(state.checks[checkKey(plan, sd, i, si)]);
-          if (r){ ratings.push(r); dRat.push(r); }
+          const offO = wo2SetOff(checkKey(plan, sd, i, si));
           const dn = wo2SetDone(plan, sd, i, si);
+          // Hecha solo si se hizo algo (un «no hecho» completo no cuenta aunque tuviera valoración)
+          const r0 = normalizeCheck(state.checks[checkKey(plan, sd, i, si)]);
+          const r = offO && offO.mode === 'all' ? null : r0;
+          if (r && dn.series > 0) sDone++;
+          else if (offO && offO.mode !== 'all' && dn.series > 0) sDone++;
+          if (r){ ratings.push(r); dRat.push(r); }
           ton += dn.ton; dTon += dn.ton;
           const key = e.code != null ? 'c' + e.code : 'n' + (e.name || '');
           if (!byMove[key]) byMove[key] = { name: wo2ExName(e), series:0, reps:0, ton:0 };
           byMove[key].series += dn.series; byMove[key].reps += dn.reps; byMove[key].ton += dn.ton;
-          return { kg: kgDisplayText(s), sr: (s.series || '?') + ' × ' + repDisplayText(s) + (s.cluster ? ' + ' + kgDisplayText(s.cluster) + ' × ' + (s.cluster.series||'?') + ' × ' + repDisplayText(s.cluster) : ''), res: wo2SetResultTxt(plan, sd, i, si), rating: r, off: !!wo2SetOff(checkKey(plan, sd, i, si)) };
+          return { kg: kgDisplayText(s), sr: (s.series || '?') + ' × ' + repDisplayText(s) + (s.cluster ? ' + ' + kgDisplayText(s.cluster) + ' × ' + (s.cluster.series||'?') + ' × ' + repDisplayText(s.cluster) : ''), res: wo2SetResultTxt(plan, sd, i, si), rating: r, off: !!offO, added: !!s.added };
         });
         const note = normalizeNote(state.notes[noteKey(plan, sd, i)]).text;
         const ex = wo2ExDuration(plan, sd, i);
@@ -1489,13 +1492,14 @@ function wo2WeekData(plan){
     if (dd && !dd.running) timeMs += dd.ms;
     if (n.rpe != null) rpes.push(n.rpe);
     const anyDone = blocks.some(b=> b.rows.some(r=> r.rating || r.off));
+    const dTot = blocks.reduce((a,b)=> a + b.rows.length, 0), dOk = blocks.reduce((a,b)=> a + b.rows.filter(r=> r.rating && !r.off).length, 0);
     if (anyDone) trained++;
     const ms = plan.dayDates && plan.dayDates[d];
     let dateStr = '';
     if (ms) dateStr = new Date(ms).toLocaleDateString('es-ES', { day:'2-digit', month:'2-digit', year:'numeric' });
     else if (typeof wo2DayDate === 'function'){ const x = wo2DayDate(plan, d); if (x) dateStr = x.toLocaleDateString('es-ES', { day:'2-digit', month:'2-digit', year:'numeric' }); }
     const vids = (typeof WO2 !== 'undefined' && WO2.videos) ? WO2.videos.filter(v=> v.planId === plan.id && srcs.indexOf(v.day) >= 0) : [];
-    days.push({ d, name: DAY_NAMES[d], dateStr, blocks, off, movedTo: moved, note: n.text, rpe: n.rpe, feeling: n.feeling, dur: dd, vids, ton: Math.round(dTon), avg: dRat.length ? dRat.reduce((a,b)=>a+b,0)/dRat.length : null });
+    days.push({ d, name: DAY_NAMES[d], dateStr, blocks, off, movedTo: moved, dTot, dOk, note: n.text, rpe: n.rpe, feeling: n.feeling, dur: dd, vids, ton: Math.round(dTon), avg: dRat.length ? dRat.reduce((a,b)=>a+b,0)/dRat.length : null });
   });
   const moves = Object.values(byMove).filter(m=> m.series > 0).sort((a,b)=> b.ton - a.ton);
   const avg = ratings.length ? ratings.reduce((a,b)=>a+b,0) / ratings.length : null;
@@ -1515,8 +1519,9 @@ function wo2WeekIssues(W){
     if (D.off){ out.push({ day: D.name, what: 'Día no entrenado', why: wo2ReasonText(D.off), kind:'off' }); return; }
     const trained = D.blocks.some(b=> b.rows.some(r=> r.rating || r.off));
     D.blocks.forEach(b=> b.rows.forEach(r=>{
-      if (r.off) out.push({ day: D.name, what: b.name + ' · ' + r.kg + ' ' + r.sr, why: r.res, kind:'off' });
+      if (r.off) out.push({ day: D.name, what: b.name + ' · ' + r.kg + ' ' + r.sr, why: (r.added ? 'Añadido · ' : '') + r.res, kind:'off' });
       else if (!r.rating && trained) out.push({ day: D.name, what: b.name + ' · ' + r.kg + ' ' + r.sr, why: 'Sin marcar (¿no hecho?)', kind:'unmarked' });
+      else if (r.added) out.push({ day: D.name, what: b.name + ' · ' + r.kg + ' ' + r.sr, why: 'AÑADIDO · ' + r.res, kind:'added' });
     }));
   });
   return out;
@@ -1531,8 +1536,10 @@ function wo2WeekText(plan, memoText){
   L.push('Días entrenados: ' + W.trained + '/' + W.planned + ' · Series hechas: ' + W.sDone + '/' + W.sTot + ' · Tonelaje: ' + W.ton + ' kg' + (W.timeMs ? ' · Tiempo total: ' + wo2Dur(W.timeMs) : ''));
   const ISS = wo2WeekIssues(W);
   L.push('');
-  if (ISS.length){ L.push('⚠ LO QUE NO SE HIZO ESTA SEMANA:'); ISS.forEach(it=> L.push('  · ' + it.day + ' — ' + it.what + ' → ' + it.why)); }
+  const NEG = ISS.filter(it=> it.kind !== 'added'), ADD = ISS.filter(it=> it.kind === 'added');
+  if (NEG.length){ L.push('⚠ LO QUE NO SE HIZO:'); NEG.forEach(it=> L.push('  · ' + it.day + ' — ' + it.what + ' → ' + it.why)); }
   else L.push('✓ Se hizo todo lo programado.');
+  if (ADD.length){ L.push('+ AÑADIDO A LO PROGRAMADO:'); ADD.forEach(it=> L.push('  · ' + it.day + ' — ' + it.what + ' → ' + it.why.replace('AÑADIDO · ', ''))); }
   W.days.forEach(D=>{
     L.push('');
     L.push('=== ' + D.name.toUpperCase() + (D.dateStr ? ' · ' + D.dateStr : '') + (D.dur ? ' · Duración: ' + (D.dur.running ? 'en curso' : wo2Dur(D.dur.ms) + ' (' + wo2Hm(D.dur.start) + '–' + wo2Hm(D.dur.end) + ')') : '') + ' ===');
@@ -1724,11 +1731,12 @@ function wo2WeekPDF(plan, memoText){
   {
     brk(18);
     const h = 9 + Math.max(1, ISS.length) * 5.4 + 3;
-    doc.setFillColor.apply(doc, ISS.length ? [253,236,234] : [234,245,236]);
-    doc.setDrawColor.apply(doc, ISS.length ? [200,60,60] : [80,140,90]);
+    const neg = ISS.some(it=> it.kind !== 'added');
+    doc.setFillColor.apply(doc, neg ? [253,236,234] : ISS.length ? [234,241,252] : [234,245,236]);
+    doc.setDrawColor.apply(doc, neg ? [200,60,60] : ISS.length ? [47,111,228] : [80,140,90]);
     doc.roundedRect(mX, y, cW, h, 2, 2, 'FD');
-    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor.apply(doc, ISS.length ? [170,40,40] : [50,110,60]);
-    doc.text(T(ISS.length ? 'LO QUE NO SE HIZO ESTA SEMANA' : 'SE HIZO TODO LO PROGRAMADO'), mX + 4, y + 6.5);
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor.apply(doc, neg ? [170,40,40] : ISS.length ? [40,90,190] : [50,110,60]);
+    doc.text(T(ISS.length ? 'CAMBIOS SOBRE LO PROGRAMADO: NO HECHO, SIN MARCAR Y AÑADIDO' : 'SE HIZO TODO LO PROGRAMADO'), mX + 4, y + 6.5);
     let yy = y + 12;
     ISS.forEach(it=>{
       doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(40,40,40);
@@ -1738,7 +1746,7 @@ function wo2WeekPDF(plan, memoText){
       doc.setFont('helvetica','normal');
       const rest = doc.splitTextToSize(T(it.what + '  →  '), cW - 70 - w0)[0];
       doc.text(rest, mX + 5.5 + w0, yy);
-      doc.setFont('helvetica','bold'); doc.setTextColor.apply(doc, it.kind === 'unmarked' ? [214,110,30] : [200,60,60]);
+      doc.setFont('helvetica','bold'); doc.setTextColor.apply(doc, it.kind === 'unmarked' ? [214,110,30] : it.kind === 'added' ? [40,90,190] : [200,60,60]);
       doc.text(doc.splitTextToSize(T(it.why), 64)[0], pageW - mX - 4, yy, { align:'right' });
       yy += 5.4;
     });
@@ -1752,10 +1760,12 @@ function wo2WeekPDF(plan, memoText){
     doc.setFont('helvetica','bold'); doc.setFontSize(12.5); doc.setTextColor(25,25,25);
     doc.text(T(D.name.toUpperCase() + (D.dateStr ? '  ·  ' + D.dateStr : '')), mX + 5, y + 6);
     const dayTrained = !D.off && D.blocks.some(b=> b.rows.some(r=> r.rating || r.off));
+    if (dayTrained && D.dTot){ doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor.apply(doc, D.dOk < D.dTot ? [200,60,60] : [50,110,60]);
+      doc.text(T('Hecho: ' + D.dOk + ' de ' + D.dTot + ' pesos (' + Math.round(100 * D.dOk / D.dTot) + '%)'), pageW - mX, y + 11.5, { align:'right' }); }
     doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(80,80,80);
     const durTxt = D.dur ? ('Duración: ' + (D.dur.running ? 'en curso' : wo2Dur(D.dur.ms) + '  (' + wo2Hm(D.dur.start) + ' - ' + wo2Hm(D.dur.end) + ')')) : (D.blocks.length && !D.off && !D.movedTo ? 'Duración: sin cronometrar' : '');
     if (durTxt) doc.text(T(durTxt), pageW - mX, y + 6, { align:'right' });
-    y += 11;
+    y += (dayTrained && D.dTot) ? 15 : 11;
     if (D.movedTo){
       doc.setFontSize(10); doc.setTextColor(90,90,90);
       doc.text(T('Entreno pasado al ' + DAY_NAMES[D.movedTo] + ' (aparece en ese día).'), mX + 5, y); y += 8; return;
@@ -1771,7 +1781,7 @@ function wo2WeekPDF(plan, memoText){
         b.rows.forEach((r, ri)=>{
           rows.push({
             group: bi,
-            cells: [ ri === 0 ? b.name + (b.from ? '\n(del ' + DAY_NAMES[b.from] + ')' : '') + (b.dur ? '\nTiempo: ' + b.dur : '') : '', r.kg, r.sr, (!r.off && !r.rating && dayTrained ? 'SIN MARCAR (¿no hecho?)' : r.res), ri === 0 ? (b.note || '') : '' ],
+            cells: [ ri === 0 ? b.name + (b.from ? '\n(del ' + DAY_NAMES[b.from] + ')' : '') + (b.dur ? '\nTiempo: ' + b.dur : '') : '', r.kg + (r.added ? ' (+)' : ''), r.sr + (r.added ? '\nAÑADIDO' : ''), (!r.off && !r.rating && dayTrained ? 'SIN MARCAR (¿no hecho?)' : r.res), ri === 0 ? (b.note || '') : '' ],
             styles: [ { bold:true }, { bold:true }, {}, { color: r.off ? [200,60,60] : (r.rating ? RC[r.rating] : (dayTrained ? [214,110,30] : [150,150,150])), bold: !!(r.off || r.rating || dayTrained) }, { color:[90,90,90] } ]
           });
         });
@@ -7118,7 +7128,10 @@ function dayReportData(plan, day){
   const totalSets = entries.reduce((a,e)=>a+e.sets.length,0);
   const allRatings = [];
   entries.forEach((e,exIdx)=>e.sets.forEach((s,si)=>{
-    const r = normalizeCheck(state.checks[checkKey(plan,day,exIdx,si)]);
+    const k = checkKey(plan,day,exIdx,si);
+    const o = (typeof wo2SetOff === 'function') ? wo2SetOff(k) : null;
+    if (o && o.mode === 'all') return;   // marcado «no hecho»: no cuenta aunque tuviera valoración
+    const r = normalizeCheck(state.checks[k]);
     if (r!==null) allRatings.push(r);
   }));
   const okSets = allRatings.length; // series marcadas (con cualquier valoración), no solo las de nota alta
@@ -8450,7 +8463,7 @@ function wo2ShowBootError(msg){
 })();
 
 </script>
-<script src="competicion.js?v=20261129211403"></script>
+<script src="competicion.js?v=20261129212627"></script>
 <script>
 // WorkOut 2.0 · Competiciones en la app del atleta (lo inserta build_entreno.py).
 // Lee sus fichas de competición en  WO2.base/competitions/{compId}  y las
@@ -8574,7 +8587,7 @@ function wo2RenderCompsScreen(){
 }
 
 </script>
-<script src="google-config.js?v=20261129211403"></script>
+<script src="google-config.js?v=20261129212627"></script>
 <script>
 // ===== WorkOut 2.0 · Vídeos de las series en Google Drive =====
 // Cada vídeo grabado (o añadido) se guarda primero en el móvil, en una cola,
