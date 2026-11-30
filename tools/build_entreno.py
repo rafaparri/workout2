@@ -143,7 +143,9 @@ function wo2ApplyChanges(days, changes){
 
 function wo2SignOut(){
   try{ dismissRestTimer(); }catch(e){}
-  auth.signOut().then(()=> window.location.replace('atleta.html'));
+  const go = ()=> window.location.replace('atleta.html');
+  setTimeout(go, 3000);   // si cerrar sesión no responde, se va igualmente
+  try{ auth.signOut().then(go, go); }catch(e){ go(); }
 }
 
 function wo2ScheduleProgressPush(){
@@ -345,9 +347,25 @@ function wo2ShowBootError(msg){
   strip.appendChild(renderBrandStrip(null, null));
 
   let started = false;
+  // Si la comprobación de la sesión no responde (cobertura, Safari con datos bloqueados…), no se queda colgada
+  const authWatch = setTimeout(()=>{
+    if (started) return;
+    let n = 0; try{ n = Number(sessionStorage.getItem('wo2_auth_retry') || 0); }catch(e){}
+    if (n < 1){
+      try{ sessionStorage.setItem('wo2_auth_retry', '1'); }catch(e){}
+      bootStage('la conexión va lenta, reintentando');
+      setTimeout(()=> location.reload(), 1500);
+      return;
+    }
+    try{ sessionStorage.removeItem('wo2_auth_retry'); }catch(e){}
+    clearInterval(bootTimer);
+    wo2ShowBootError('No se ha podido comprobar tu sesión. Suele ser por mala cobertura. Pulsa «Reintentar»; si sigue igual, pulsa «Salir» y vuelve a entrar con tu cuenta.');
+  }, 12000);
   auth.onAuthStateChanged(async (user)=>{
     if (started) return;
     started = true;
+    clearTimeout(authWatch);
+    try{ sessionStorage.removeItem('wo2_auth_retry'); }catch(e){}
     if (!user){ window.location.replace('atleta.html'); return; }
     // Todas las lecturas a la vez (antes iban en tres tandas seguidas)
     const loadAll = ()=> Promise.all([

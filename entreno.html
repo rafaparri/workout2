@@ -7,16 +7,16 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20261129214245';</script>
-<script src="update.js?v=20261129214245"></script>
+<script>window.WO2_VERSION='20261130183215';</script>
+<script src="update.js?v=20261130183215"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="firebase-init.js?v=20261129214245"></script>
-<script src="branding.js?v=20261129214245"></script>
-<script src="roles.js?v=20261129214245"></script>
+<script src="firebase-init.js?v=20261130183215"></script>
+<script src="branding.js?v=20261130183215"></script>
+<script src="roles.js?v=20261130183215"></script>
 <style>
 
 :root{
@@ -8132,7 +8132,9 @@ function wo2ApplyChanges(days, changes){
 
 function wo2SignOut(){
   try{ dismissRestTimer(); }catch(e){}
-  auth.signOut().then(()=> window.location.replace('atleta.html'));
+  const go = ()=> window.location.replace('atleta.html');
+  setTimeout(go, 3000);   // si cerrar sesión no responde, se va igualmente
+  try{ auth.signOut().then(go, go); }catch(e){ go(); }
 }
 
 function wo2ScheduleProgressPush(){
@@ -8334,9 +8336,25 @@ function wo2ShowBootError(msg){
   strip.appendChild(renderBrandStrip(null, null));
 
   let started = false;
+  // Si la comprobación de la sesión no responde (cobertura, Safari con datos bloqueados…), no se queda colgada
+  const authWatch = setTimeout(()=>{
+    if (started) return;
+    let n = 0; try{ n = Number(sessionStorage.getItem('wo2_auth_retry') || 0); }catch(e){}
+    if (n < 1){
+      try{ sessionStorage.setItem('wo2_auth_retry', '1'); }catch(e){}
+      bootStage('la conexión va lenta, reintentando');
+      setTimeout(()=> location.reload(), 1500);
+      return;
+    }
+    try{ sessionStorage.removeItem('wo2_auth_retry'); }catch(e){}
+    clearInterval(bootTimer);
+    wo2ShowBootError('No se ha podido comprobar tu sesión. Suele ser por mala cobertura. Pulsa «Reintentar»; si sigue igual, pulsa «Salir» y vuelve a entrar con tu cuenta.');
+  }, 12000);
   auth.onAuthStateChanged(async (user)=>{
     if (started) return;
     started = true;
+    clearTimeout(authWatch);
+    try{ sessionStorage.removeItem('wo2_auth_retry'); }catch(e){}
     if (!user){ window.location.replace('atleta.html'); return; }
     // Todas las lecturas a la vez (antes iban en tres tandas seguidas)
     const loadAll = ()=> Promise.all([
@@ -8475,7 +8493,7 @@ function wo2ShowBootError(msg){
 })();
 
 </script>
-<script src="competicion.js?v=20261129214245"></script>
+<script src="competicion.js?v=20261130183215"></script>
 <script>
 // WorkOut 2.0 · Competiciones en la app del atleta (lo inserta build_entreno.py).
 // Lee sus fichas de competición en  WO2.base/competitions/{compId}  y las
@@ -8599,7 +8617,7 @@ function wo2RenderCompsScreen(){
 }
 
 </script>
-<script src="google-config.js?v=20261129214245"></script>
+<script src="google-config.js?v=20261130183215"></script>
 <script>
 // ===== WorkOut 2.0 · Vídeos de las series en Google Drive =====
 // Cada vídeo grabado (o añadido) se guarda primero en el móvil, en una cola,
