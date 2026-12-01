@@ -6,9 +6,11 @@
 //   cats: 'junior', 'sub23', 'absoluto', 'master'
 //   sex:  'FM' (femenino y masculino), 'F' o 'M'
 //   scope: 'es' (España) o 'int' (internacional)
-window.WO2_OFICIAL_ACTUALIZADO = '15 de noviembre de 2026';
+window.WO2_OFICIAL_ACTUALIZADO = '1 de diciembre de 2026';
 // Cambios del calendario oficial (la app avisa al entrenador): { id, date, title, text }
 window.WO2_OFICIAL_CAMBIOS = [
+  { id:'2026-12-rfeh-2027-v0', date:'1 de diciembre de 2026', title:'Publicado el calendario español 2027 (versión provisional)',
+    text:'La RFEH ha publicado la versión 0 de su calendario unificado 2027. Se añaden la I Jornada de Liga (21 de febrero), la Copa de España Absoluta en Valdepeñas (6 de marzo), la II y III Jornada de Liga (25 de abril y 20 de junio) y el Campeonato de España Absoluto (5-6 de junio, sede por determinar). Es provisional: algunas fechas pueden cambiar. Aún no figuran el Campeonato de España Júnior ni la Copa del Rey/Reina.' },
   { id:'2026-11-kansai-fechas', date:'15 de noviembre de 2026', title:'World Masters Games Kansai 2027: fechas de halterofilia corregidas',
     text:'Según la web oficial de la organización (Tokushima), la halterofilia de los World Masters Games 2027 se compite del 16 al 24 de mayo de 2027, no del 17 al 25. Ahí mismo se celebra también el Campeonato del Mundo Máster de la IMWA.' },
   { id:'2026-11-mundial-ningbo', date:'1 de noviembre de 2026', title:'Mundial Absoluto 2026: sede y fechas corregidas',
@@ -23,8 +25,13 @@ window.WO2_OFICIAL = [
   { id:'2026-esp-junior', name:'LV Campeonato de España Júnior y por Federaciones', place:'Ourense (Galicia)', startDate:'2026-11-14', endDate:'2026-11-16', scope:'es', org:'RFEH', cats:['junior'], sex:'FM' },
   { id:'2026-copa-rey-reina', name:'Copa S.M. el Rey y Copa S.M. la Reina', place:'Zarautz (Gipuzkoa)', startDate:'2026-11-28', endDate:'2026-11-30', scope:'es', org:'RFEH', cats:['absoluto'], sex:'FM' },
   { id:'2027-open-potsdam', name:'6.º Open Internacional de Halterofilia Máster de Alemania', place:'Potsdam (Alemania)', startDate:'2027-01-29', endDate:'2027-01-31', scope:'int', org:'Máster', cats:['master'], sex:'FM' },
+  { id:'2027-liga-1', name:'I Jornada Liga de Clubes', place:'Sedes autonómicas', startDate:'2027-02-21', endDate:'2027-02-21', scope:'es', org:'RFEH', cats:['absoluto'], sex:'FM', note:'Calendario RFEH 2027 provisional (versión 0)' },
+  { id:'2027-copa-esp-abs', name:'Copa de España Iberdrola / Copa de España Absoluta', place:'Valdepeñas (Ciudad Real)', startDate:'2027-03-06', endDate:'2027-03-06', scope:'es', org:'RFEH', cats:['absoluto'], sex:'FM', note:'Calendario RFEH 2027 provisional (versión 0)' },
   { id:'2027-eu-abs', name:'Campeonato de Europa Absoluto', place:'Antalya (Turquía)', startDate:'2027-04-11', endDate:'2027-04-18', scope:'int', org:'EWF', cats:['absoluto'], sex:'FM' },
+  { id:'2027-liga-2', name:'II Jornada Liga de Clubes', place:'Sedes autonómicas', startDate:'2027-04-25', endDate:'2027-04-25', scope:'es', org:'RFEH', cats:['absoluto'], sex:'FM', note:'Calendario RFEH 2027 provisional (versión 0); fecha por confirmar' },
   { id:'2027-wmg-kansai', name:'World Masters Games 2027 Kansai · Halterofilia (y Campeonato del Mundo Máster IMWA)', place:'Naruto, Tokushima (Japón)', startDate:'2027-05-16', endDate:'2027-05-24', scope:'int', org:'Máster', cats:['master'], sex:'FM', note:'El 15 de mayo es día de acreditaciones, sin competición' },
+  { id:'2027-esp-abs', name:'Campeonato de España Absoluto y por Federaciones', place:'Sede por determinar', startDate:'2027-06-05', endDate:'2027-06-06', scope:'es', org:'RFEH', cats:['absoluto'], sex:'FM', note:'Calendario RFEH 2027 provisional (versión 0); fecha y sede por confirmar' },
+  { id:'2027-liga-3', name:'III Jornada Liga de Clubes', place:'Sedes autonómicas', startDate:'2027-06-20', endDate:'2027-06-20', scope:'es', org:'RFEH', cats:['absoluto'], sex:'FM', note:'Calendario RFEH 2027 provisional (versión 0); fecha por confirmar' },
   { id:'2027-eu-masters', name:'Campeonato de Europa Máster', place:'Laukaa (Finlandia)', startDate:'2027-08-04', endDate:'2027-08-13', scope:'int', org:'Máster', cats:['master'], sex:'FM' },
   { id:'2027-mundo-abs', name:'Campeonato del Mundo Absoluto', place:'Ereván (Armenia)', startDate:'2027-09-21', endDate:'2027-10-03', scope:'int', org:'IWF', cats:['absoluto'], sex:'FM', note:'Fechas por confirmar por la IWF' },
   { id:'2028-mundo-masters', name:'Campeonato del Mundo Máster', place:'Corbera de Llobregat (Barcelona)', startDate:'2028-07-27', endDate:'2028-08-05', scope:'int', org:'Máster', cats:['master'], sex:'FM', note:'Fechas por confirmar' }
