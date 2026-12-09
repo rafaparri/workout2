@@ -78,7 +78,7 @@ function wo2PlanLabel(p){
 }
 function wo2DaysTxt(ds){ return ds.map(d=> DAY_NAMES[d]).join(', '); }
 function wo2MergeReport(target, r, after){
-  wo2Modal('Semana juntada', (body, close)=>{
+  wo2Modal('Semana ampliada', (body, close)=>{
     const p = document.createElement('div'); p.className = 'wo2-lbl'; p.style.cssText = 'font-size:17px;line-height:1.5;text-transform:none;';
     const lines = [];
     if (r.added.length) lines.push('✅ Añadido: <b>' + wo2DaysTxt(r.added) + '</b>');
@@ -90,45 +90,74 @@ function wo2MergeReport(target, r, after){
     body.appendChild(p);
     const ok = document.createElement('button'); ok.className = 'wo2-save'; ok.textContent = 'Vale';
     ok.onclick = close; body.appendChild(ok);
-    if (after) after();
+    if (after) after(body, close);
   });
 }
-// Al subir: si parece la misma semana que una ya subida, pregunta.
-// Devuelve true si se encarga él (y no hay que crear plan nuevo todavía).
-function wo2OfferMerge(newPlan, addNew){
-  if (typeof wo2Modal !== 'function' || !state.plans || !state.plans.length) return false;
-  if (!wo2PlanExDays(newPlan).length) return false;
+// Al subir: si es la misma semana que una ya subida, la AMPLÍA sola
+// (sin crear otra). Se puede deshacer desde el aviso.
+function wo2MergeTarget(newPlan){
+  if (!state.plans || !state.plans.length || !wo2PlanExDays(newPlan).length) return null;
   const sorted = [...state.plans].sort((a,b)=> b.uploadedAt - a.uploadedAt);
   const wk = newPlan.meta && newPlan.meta.week;
-  let target = wk != null ? sorted.find(p=> p.meta && p.meta.week === wk) : null;
-  if (!target && Date.now() - sorted[0].uploadedAt < 10 * 86400000) target = sorted[0];
+  if (wk != null){
+    const same = sorted.find(p=> p.meta && p.meta.week === wk);
+    if (same) return same;
+  }
+  const last = sorted[0];
+  const lastWk = last.meta && last.meta.week;
+  if (wk != null && lastWk != null && wk !== lastWk) return null;   // otra semana
+  if (Date.now() - last.uploadedAt > 10 * 86400000) return null;
+  // Sin número de semana: solo si no choca con días ya entrenados distintos
+  const clash = wo2PlanExDays(newPlan).some(d=> wo2ExOnly(last.days && last.days[d]).length &&
+    wo2DaySig(last.days[d]) !== wo2DaySig(newPlan.days[d]) && wo2DayHasMarks(last.id, d));
+  return clash ? null : last;
+}
+function wo2OfferMerge(newPlan, addNew){
+  if (typeof wo2Modal !== 'function') return false;
+  const target = wo2MergeTarget(newPlan);
   if (!target) return false;
-  wo2Modal('¿Es de la misma semana?', (body, close)=>{
-    const p = document.createElement('div'); p.className = 'wo2-lbl'; p.style.cssText = 'font-size:17px;line-height:1.5;text-transform:none;';
-    p.innerHTML = 'Ya tienes subida la <b>' + wo2Esc(wo2PlanLabel(target)) + '</b> con: <b>' + (wo2DaysTxt(wo2PlanExDays(target)) || 'nada') + '</b>.<br>' +
-      'Este archivo trae: <b>' + wo2DaysTxt(wo2PlanExDays(newPlan)) + '</b>.';
-    body.appendChild(p);
-    const yes = document.createElement('button'); yes.className = 'wo2-save';
-    yes.textContent = '🔗 Sí, añadir a esa semana';
-    yes.onclick = ()=>{
-      close();
-      const r = wo2MergeDaysInto(target, newPlan, null);
-      persistUserData();
-      state.activePlanId = target.id;
-      state.activeDay = (r.added[0] || r.replaced[0] || null);
-      state.error = null;
-      state.reviewDismissed = !target.needsReview;
-      render();
-      wo2MergeReport(target, r);
+  const snap = JSON.stringify({ days: target.days, dayDates: target.dayDates || null, meta: target.meta, needsReview: !!target.needsReview });
+  const r = wo2MergeDaysInto(target, newPlan, null);
+  persistUserData();
+  state.activePlanId = target.id;
+  state.activeDay = (r.added[0] || r.replaced[0] || state.activeDay || null);
+  state.error = null;
+  state.reviewDismissed = !target.needsReview;
+  render();
+  wo2MergeReport(target, r, (body, close)=>{
+    const no = document.createElement('button'); no.className = 'wo2-link';
+    no.style.cssText = 'display:block;margin:16px auto 0;font-size:15px;';
+    no.textContent = 'Me he equivocado: era otra semana distinta';
+    no.onclick = ()=>{
+      const o = JSON.parse(snap);
+      target.days = o.days; target.meta = o.meta; target.needsReview = o.needsReview;
+      if (o.dayDates) target.dayDates = o.dayDates; else delete target.dayDates;
+      close(); addNew();
     };
-    body.appendChild(yes);
-    const no = document.createElement('button'); no.className = 'wo2-save';
-    no.style.cssText = 'margin-top:12px;background:var(--surface-2);color:var(--chalk);border:2px solid var(--surface-3);';
-    no.textContent = 'No, es una semana nueva';
-    no.onclick = ()=>{ close(); addNew(); };
     body.appendChild(no);
   });
   return true;
+}
+// Arreglo automático: si hay dos semanas con el mismo número subidas con
+// menos de 10 días de diferencia y la más nueva no tiene nada marcado,
+// la nueva se junta en la de antes (no se pierde nada).
+function wo2HealDup(){
+  try{
+    const byAge = [...(state.plans || [])].sort((a,b)=> a.uploadedAt - b.uploadedAt);
+    let changed = null;
+    byAge.forEach(nw=>{
+      if (!state.plans.includes(nw) || !nw.meta || nw.meta.week == null) return;
+      const old = byAge.find(o=> o !== nw && state.plans.includes(o) && o.meta && o.meta.week === nw.meta.week &&
+        o.uploadedAt < nw.uploadedAt && nw.uploadedAt - o.uploadedAt < 10 * 86400000);
+      if (!old) return;
+      if (DAY_ORDER.some(d=> wo2DayHasMarks(nw.id, d))) return;
+      const r = wo2MergeDaysInto(old, nw, nw.id);
+      if (!r.kept.length) state.plans = state.plans.filter(x=> x.id !== nw.id);
+      if (state.activePlanId === nw.id) state.activePlanId = old.id;
+      changed = { old, r };
+    });
+    if (changed){ persistUserData(); render(); wo2MergeReport(changed.old, changed.r); }
+  }catch(e){ console.warn('wo2HealDup', e); }
 }
 // Desde «Semanas anteriores»: juntar la semana src dentro de otra
 function wo2AskJoinPlan(src){
@@ -207,6 +236,11 @@ NEWB = '''      btns.appendChild(renBtn);
 if 'wo2AskJoinPlan(p)' not in h:
     assert h.count(OLDB) == 1, 'botones historial no encontrados'
     h = h.replace(OLDB, NEWB)
+
+OLDR = "function renderApp(plan){\n"
+if 'wo2HealDup, 400' not in h:
+    assert h.count(OLDR) == 1
+    h = h.replace(OLDR, OLDR + "  if (!window._wo2Healed && typeof wo2HealDup === 'function'){ window._wo2Healed = 1; setTimeout(wo2HealDup, 400); }\n")
 
 open(path, 'w', encoding='utf-8').write(h)
 print('ok')
