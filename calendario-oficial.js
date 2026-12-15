@@ -6,7 +6,7 @@
 //   cats: 'junior', 'sub23', 'absoluto', 'master'
 //   sex:  'FM' (femenino y masculino), 'F' o 'M'
 //   scope: 'es' (España) o 'int' (internacional)
-window.WO2_OFICIAL_ACTUALIZADO = '1 de diciembre de 2026';
+window.WO2_OFICIAL_ACTUALIZADO = '15 de diciembre de 2026';
 // Cambios del calendario oficial (la app avisa al entrenador): { id, date, title, text }
 window.WO2_OFICIAL_CAMBIOS = [
   { id:'2026-12-rfeh-2027-v0', date:'1 de diciembre de 2026', title:'Publicado el calendario español 2027 (versión provisional)',
