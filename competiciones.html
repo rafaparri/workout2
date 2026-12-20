@@ -7,8 +7,8 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20261220105153';</script>
-<script src="update.js?v=20261220105153"></script>
+<script>window.WO2_VERSION='20261220113622';</script>
+<script src="update.js?v=20261220113622"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <meta name="theme-color" content="#0d1117">
@@ -91,8 +91,8 @@
   @media (max-width:560px){ .row2, .entTools, .catPick{ grid-template-columns:1fr; } .fRow .lbl{ min-width:100%; } }
 .entOff{margin-top:6px;font-weight:800;font-size:15px;color:#e0605a;line-height:1.35}.entTot b.offTag{display:block;color:#e0605a !important}
 </style>
-<link rel="stylesheet" href="palette.css?v=3">
-<script src="palette.js?v=1"></script>
+<link rel="stylesheet" href="palette.css?v=4">
+<script src="palette.js?v=2"></script>
 <link rel="stylesheet" href="theme.css?v=3">
 </head>
 <body>
@@ -180,12 +180,12 @@
   </div>
 </div>
 
-<script src="firebase-init.js?v=20261220105153"></script>
-<script src="branding.js?v=20261220105153"></script>
-<script src="categorias-oficiales.js?v=20261220105153"></script>
-<script src="calendario-oficial.js?v=20261220105153"></script>
-<script src="competicion.js?v=20261220105153"></script>
-<script src="roles.js?v=20261220105153"></script>
+<script src="firebase-init.js?v=20261220113622"></script>
+<script src="branding.js?v=20261220113622"></script>
+<script src="categorias-oficiales.js?v=20261220113622"></script>
+<script src="calendario-oficial.js?v=20261220113622"></script>
+<script src="competicion.js?v=20261220113622"></script>
+<script src="roles.js?v=20261220113622"></script>
 <script>
   const W = WO2C;
   let CLUB = null, ME = null, MYNAME = '', ATHLETES = [], COMPS = [], CUR = null, OPEN = null;
@@ -248,7 +248,8 @@
 
   // ---------- Calendario oficial ----------
   const OF = { cat:'all', sex:'all', scope:'all' };
-  const CAT_TXT = { junior:'Júnior', sub23:'Sub-23', absoluto:'Absoluto', master:'Máster' };
+  const CAT_TXT = { menores:'Sub-15/17/18', junior:'Júnior', sub23:'Sub-23', absoluto:'Absoluto', master:'Máster', tecnica:'Técnica' };
+  const SCOPE_TXT = { and:'Andalucía', es:'España', int:'Internacional' };
   const SEX_TXT = { FM:'Femenino y masculino', F:'Femenino', M:'Masculino' };
   function filterRow(id, key, opts){
     const row = $(id); row.querySelectorAll('.fBtn').forEach(b=> b.remove());
@@ -260,15 +261,15 @@
     });
   }
   function drawOficial(){
-    filterRow('fCat', 'cat', [['all','Todas'],['junior','Júnior / Sub-23'],['absoluto','Absoluto'],['master','Máster']]);
+    filterRow('fCat', 'cat', [['all','Todas'],['menores','Sub-15/17/18'],['junior','Júnior / Sub-23'],['absoluto','Absoluto'],['master','Máster'],['tecnica','Técnica']]);
     filterRow('fSex', 'sex', [['all','Todos'],['F','Femenino'],['M','Masculino']]);
-    filterRow('fScope', 'scope', [['all','Todas'],['es','España'],['int','Internacional']]);
+    filterRow('fScope', 'scope', [['all','Todas'],['and','Andalucía'],['es','España'],['int','Internacional']]);
     const t = W.today();
     const list = (window.WO2_OFICIAL || []).filter(o=>
       (o.endDate || o.startDate) >= t &&
       (OF.cat === 'all' || o.cats.includes(OF.cat) || (OF.cat === 'junior' && o.cats.includes('sub23'))) &&
       (OF.sex === 'all' || o.sex.indexOf(OF.sex) >= 0) &&
-      (OF.scope === 'all' || o.scope === OF.scope)
+      (OF.scope === 'all' || o.scope === OF.scope || (OF.scope === 'es' && o.scope === 'and'))
     ).sort((a,b)=> a.startDate < b.startDate ? -1 : 1);
     const box = $('oList'); box.innerHTML = '';
     if (!list.length){ box.appendChild(Object.assign(document.createElement('div'), { className:'empty', textContent:'No hay competiciones con esos filtros. Prueba con «Todas» o crea una a mano.' })); }
@@ -276,10 +277,10 @@
     list.forEach(o=>{
       const mine = COMPS.find(c=> c.officialId === o.id);
       const c = document.createElement('div'); c.className = 'comp ofi';
-      c.style.setProperty('--band', o.scope === 'es' ? 'var(--t-accent)' : 'var(--t-good)');
+      c.style.setProperty('--band', o.scope === 'and' ? 'var(--t-accent2, var(--t-accent))' : o.scope === 'es' ? 'var(--t-accent)' : 'var(--t-good)');
       c.innerHTML = '<span class="d">' + W.esc(W.range(o.startDate, o.endDate)) + (o.note ? ' · ' + W.esc(o.note) : '') + '</span>' +
         '<span class="n">' + W.esc(o.name) + '</span>' +
-        '<span class="p">' + W.esc(o.place) + ' · ' + (o.scope === 'es' ? 'España' : 'Internacional') + ' (' + W.esc(o.org) + ')</span>' +
+        '<span class="p">' + W.esc(o.place) + ' · ' + (SCOPE_TXT[o.scope] || '') + ' (' + W.esc(o.org) + ')</span>' +
         '<span class="tags">' + o.cats.map(k=> '<span class="tag cat">' + CAT_TXT[k] + '</span>').join('') + '<span class="tag">' + SEX_TXT[o.sex] + '</span></span>';
       const b = document.createElement('button'); b.type = 'button';
       if (mine){ b.className = 'btn ghost'; b.textContent = '✓ Ya está en tus competiciones · Abrir'; b.onclick = ()=> openDetail(mine.id); }
@@ -288,7 +289,7 @@
       g.appendChild(c);
     });
     box.appendChild(g);
-    $('oSrc').textContent = 'Datos de los calendarios de la Federación Española (RFEH), el Comité Español de Halterofilia Máster, la Federación Europea (EWF) y la Internacional (IWF), revisados el ' + (window.WO2_OFICIAL_ACTUALIZADO || '') + '. Las fechas pueden cambiar: compruébalas antes de viajar. Si falta alguna, añádela con «+ Nueva a mano».';
+    $('oSrc').textContent = 'Datos de los calendarios de la Federación Andaluza (FAH), la Federación Española (RFEH), el Comité Español de Halterofilia Máster, la Federación Europea (EWF) y la Internacional (IWF), revisados el ' + (window.WO2_OFICIAL_ACTUALIZADO || '') + '. Las fechas pueden cambiar: compruébalas antes de viajar. Si falta alguna, añádela con «+ Nueva a mano».';
   }
   async function addOficial(o, b){
     b.disabled = true; b.textContent = 'Añadiendo…';

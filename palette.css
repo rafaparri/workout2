@@ -117,3 +117,45 @@ html[data-palette="violeta"]{
   --t-inf:#5ec8e5; --t-inf-bg:#122630; --t-inf-fg:#97def0;
   --t-scheme:dark;
 }
+
+/* ---------- 8 · Menta pastel (claro, verdes suaves) ---------- */
+html[data-palette="menta"]{
+  --t-bg:#eef8f2; --t-bg2:#f7fcf9; --t-surface:#ffffff; --t-surface2:#f2faf5;
+  --t-chip:#dff1e6; --t-line:#d3eadc; --t-edge:#b7d9c4;
+  --t-text:#16302a; --t-muted:#3f5a50; --t-muted2:#5c766b; --t-muted3:#93aaa0;
+  --t-accent:#2a8462; --t-accent2:#1f6e51; --t-ink:#ffffff;
+  --t-accent-soft:#d6f0e2; --t-accent-edge:#9fd5b9;
+  --t-good:#1f8a4c; --t-good-bg:#dcf2e4; --t-good-fg:#17663a; --t-good-edge:#a8d9ba;
+  --t-bad:#c0392b; --t-bad-bg:#fbe3df; --t-bad-fg:#9c2a1d; --t-bad-edge:#f0b9b0;
+  --t-chg:#d9721f; --t-chg-bg:#fdeedd; --t-chg-fg:#9a4c0c;
+  --t-inf:#2f6fb3; --t-inf-bg:#e4eef9; --t-inf-fg:#1f538a;
+  --t-scheme:light;
+}
+
+/* ---------- 9 · Cielo pastel (claro, azules suaves) ---------- */
+html[data-palette="cielo"]{
+  --t-bg:#edf4fb; --t-bg2:#f7fafe; --t-surface:#ffffff; --t-surface2:#f1f6fc;
+  --t-chip:#dde9f6; --t-line:#d2e1f1; --t-edge:#b3cbe6;
+  --t-text:#14243a; --t-muted:#3e5270; --t-muted2:#5b6f8c; --t-muted3:#93a5bd;
+  --t-accent:#3b74b8; --t-accent2:#2c5e9c; --t-ink:#ffffff;
+  --t-accent-soft:#dbe8f7; --t-accent-edge:#a6c3e6;
+  --t-good:#1f8a4c; --t-good-bg:#dcf2e4; --t-good-fg:#17663a; --t-good-edge:#a8d9ba;
+  --t-bad:#c0392b; --t-bad-bg:#fbe3df; --t-bad-fg:#9c2a1d; --t-bad-edge:#f0b9b0;
+  --t-chg:#d9721f; --t-chg-bg:#fdeedd; --t-chg-fg:#9a4c0c;
+  --t-inf:#7a5bb8; --t-inf-bg:#ece6f8; --t-inf-fg:#5a3f94;
+  --t-scheme:light;
+}
+
+/* ---------- 10 · Rosa pastel (claro, rosas suaves) ---------- */
+html[data-palette="rosa"]{
+  --t-bg:#fbf0f4; --t-bg2:#fef8fa; --t-surface:#ffffff; --t-surface2:#fcf3f6;
+  --t-chip:#f6dfe8; --t-line:#f0d3df; --t-edge:#e3b6c8;
+  --t-text:#3a1a28; --t-muted:#6a4253; --t-muted2:#8a6272; --t-muted3:#b99aa7;
+  --t-accent:#c24d7f; --t-accent2:#a33c69; --t-ink:#ffffff;
+  --t-accent-soft:#f9dfea; --t-accent-edge:#eaa9c4;
+  --t-good:#1f8a4c; --t-good-bg:#dcf2e4; --t-good-fg:#17663a; --t-good-edge:#a8d9ba;
+  --t-bad:#b3261e; --t-bad-bg:#fbe0dd; --t-bad-fg:#8f1d17; --t-bad-edge:#eeb1ab;
+  --t-chg:#d9721f; --t-chg-bg:#fdeedd; --t-chg-fg:#9a4c0c;
+  --t-inf:#2f6fb3; --t-inf-bg:#e4eef9; --t-inf-fg:#1f538a;
+  --t-scheme:light;
+}

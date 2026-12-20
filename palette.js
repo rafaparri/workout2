@@ -9,7 +9,10 @@
     { id:'oliva',   name:'Verde oliva',       note:'Sobrio',        bg:'#0f120c', sf:'#1a1f15', ac:'#a3c45a', tx:'#eef1e8' },
     { id:'violeta', name:'Violeta',           note:'Moderno',       bg:'#100d18', sf:'#1c1729', ac:'#a98bff', tx:'#f0edf8' },
     { id:'pista',   name:'Pista clara',       note:'Claro · naranja', bg:'#f3f3f0', sf:'#ffffff', ac:'#c8430c', tx:'#141b2d' },
-    { id:'rojo',    name:'Blanco y rojo',     note:'Claro · clásico', bg:'#f6f5f2', sf:'#ffffff', ac:'#c62828', tx:'#1a1a1a' }
+    { id:'rojo',    name:'Blanco y rojo',     note:'Claro · clásico', bg:'#f6f5f2', sf:'#ffffff', ac:'#c62828', tx:'#1a1a1a' },
+    { id:'menta',   name:'Menta pastel',      note:'Claro · verdes suaves', bg:'#eef8f2', sf:'#ffffff', ac:'#2a8462', tx:'#16302a' },
+    { id:'cielo',   name:'Cielo pastel',      note:'Claro · azules suaves', bg:'#edf4fb', sf:'#ffffff', ac:'#3b74b8', tx:'#14243a' },
+    { id:'rosa',    name:'Rosa pastel',       note:'Claro · rosas suaves',  bg:'#fbf0f4', sf:'#ffffff', ac:'#c24d7f', tx:'#3a1a28' }
   ];
   function get(){ try{ return localStorage.getItem(KEY) || 'cian'; }catch(e){ return 'cian'; } }
   function apply(id){
