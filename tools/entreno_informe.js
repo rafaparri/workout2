@@ -325,7 +325,7 @@ function wo2WeekData(plan){
   const moves = Object.values(byMove).filter(m=> m.series > 0).sort((a,b)=> b.ton - a.ton);
   const avg = ratings.length ? ratings.reduce((a,b)=>a+b,0) / ratings.length : null;
   const avgRpe = rpes.length ? rpes.reduce((a,b)=>a+b,0) / rpes.length : null;
-  return { days, moves, sTot, sDone, ton: Math.round(ton), avg, avgRpe, timeMs, trained, planned };
+  return { plan, days, moves, sTot, sDone, ton: Math.round(ton), avg, avgRpe, timeMs, trained, planned };
 }
 function wo2VideoLink(v, title){
   if (typeof wo2VideoPage === 'function') return wo2VideoPage(v, title);
@@ -345,6 +345,7 @@ function wo2WeekIssues(W){
       else if (r.added) out.push({ day: D.name, what: b.name + ' · ' + r.kg + ' ' + r.sr, why: 'AÑADIDO · ' + r.res, kind:'added' });
     }));
   });
+  if (typeof wo2WeekCompIssues === 'function'){ try{ wo2WeekCompIssues(W).forEach(it=> out.push(it)); }catch(e){} }
   return out;
 }
 

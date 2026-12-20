@@ -27,6 +27,76 @@ function wo2CompsOn(plan, d){
   const iso = WO2C.iso(x);
   return WO2_COMPS.list.filter(c=> (c.day || c.startDate) === iso);
 }
+// ---------- Competición a la que NO se va (igual que «No entrené este día») ----------
+// Se guarda en progress/main → wo2x.compOff[compId] = { reason, text, at }
+var WO2_COMP_REASONS = ['Lesión o molestia', 'Enfermedad', 'No llego a la marca', 'Decisión del entrenador', 'Trabajo / estudios', 'Viaje / no puedo ir', 'Motivos personales', 'Otro'];
+function wo2CompOffMap(){ const x = wo2X(); if (!x.compOff || typeof x.compOff !== 'object') x.compOff = {}; return x.compOff; }
+function wo2CompOff(c){ return (c && wo2CompOffMap()[c.id]) || null; }
+function wo2AskCompOff(c){
+  const cur = wo2CompOff(c);
+  wo2Modal('No participo en ' + (c.name || 'la competición'), (body, close)=>{
+    const lbl = document.createElement('div'); lbl.className = 'wo2-lbl'; lbl.textContent = 'Motivo'; body.appendChild(lbl);
+    const chips = document.createElement('div'); chips.className = 'wo2-chips';
+    let picked = cur && WO2_COMP_REASONS.includes(cur.reason) ? cur.reason : null;
+    WO2_COMP_REASONS.forEach(r=>{
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wo2-chip' + (picked === r ? ' on' : ''); b.textContent = r;
+      b.onclick = ()=>{ picked = (picked === r) ? null : r; chips.querySelectorAll('.wo2-chip').forEach(x=> x.classList.toggle('on', x.textContent === picked)); };
+      chips.appendChild(b);
+    });
+    body.appendChild(chips);
+    const ta = document.createElement('textarea'); ta.className = 'wo2-ta'; ta.placeholder = 'Explícalo si quieres (opcional)…';
+    ta.value = (cur && cur.text) || ''; body.appendChild(ta);
+    const save = document.createElement('button'); save.className = 'wo2-save'; save.textContent = 'Guardar';
+    save.onclick = ()=>{
+      wo2CompOffMap()[c.id] = { reason: picked, text: ta.value.trim(), at: Date.now(), name: c.name || '', day: c.day || c.startDate || '' };
+      wo2Save(); close(); render();
+    };
+    body.appendChild(save);
+  });
+}
+function wo2CompOffUndo(c){ delete wo2CompOffMap()[c.id]; wo2Save(); render(); }
+// Aviso + botones (dentro de la tarjeta o de la ficha)
+function wo2CompOffBox(c){
+  const off = wo2CompOff(c);
+  const box = document.createElement('div');
+  box.style.cssText = 'margin-top:12px;';
+  const stop = e=> e.stopPropagation();
+  const btn = (txt, fn, strong)=>{
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = txt;
+    b.style.cssText = 'min-height:48px;padding:0 16px;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;' +
+      (strong ? 'background:var(--surface-2);border:2px solid var(--red,#d9534f);color:var(--red,#d9534f);' : 'background:var(--surface-2);border:2px solid var(--surface-3);color:var(--chalk);');
+    b.onclick = e=>{ stop(e); fn(); };
+    return b;
+  };
+  if (off){
+    const t = document.createElement('div');
+    t.style.cssText = 'border:2px solid var(--red,#d9534f);border-radius:12px;padding:12px;background:rgba(217,83,79,.10);';
+    t.innerHTML = '<div style="font-weight:800;font-size:18px;color:var(--red,#d9534f);">🚫 NO PARTICIPO</div>' +
+      '<div style="font-size:16px;margin-top:4px;color:var(--chalk);">' + WO2C.esc(wo2ReasonText(off)) + '</div>';
+    box.appendChild(t);
+    if (wo2CanEdit()){
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;';
+      row.appendChild(btn('Cambiar motivo', ()=> wo2AskCompOff(c)));
+      row.appendChild(btn('Sí participo', ()=> wo2CompOffUndo(c)));
+      box.appendChild(row);
+    }
+  } else if (wo2CanEdit()){
+    box.appendChild(btn('🚫 No participo', ()=> wo2AskCompOff(c), true));
+  } else return null;
+  return box;
+}
+// Para el informe semanal: competiciones de esa semana a las que no se fue
+function wo2WeekCompIssues(W){
+  const out = [];
+  if (!W || !W.plan || typeof wo2CompsOn !== 'function') return out;
+  DAY_ORDER.forEach(d=>{
+    wo2CompsOn(W.plan, d).forEach(c=>{
+      const off = wo2CompOff(c);
+      if (off) out.push({ day: DAY_NAMES[d], what: '🏆 Competición «' + (c.name || '') + '»: NO PARTICIPÓ', why: wo2ReasonText(off), kind:'off' });
+    });
+  });
+  return out;
+}
 function wo2CompSummaryCard(c, onOpen){
   const card = el('div','ex-card');
   card.style.cssText = 'border:2px solid var(--gold,var(--t-accent)) !important;cursor:pointer;';
@@ -34,13 +104,20 @@ function wo2CompSummaryCard(c, onOpen){
   const when = WO2C.when(c);
   card.innerHTML =
     '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">' +
-      '<div style="min-width:0;"><div style="font-size:14px;font-weight:800;letter-spacing:.12em;color:var(--t-accent2);">🏆 ' + (when === 'today' ? 'HOY COMPITES' : when === 'next' ? 'COMPETICIÓN' : 'COMPETICIÓN') + '</div>' +
+      '<div style="min-width:0;"><div class="wo2-comp-k" style="font-size:14px;font-weight:800;letter-spacing:.12em;color:var(--t-accent2);">🏆 ' + (when === 'today' ? 'HOY COMPITES' : when === 'next' ? 'COMPETICIÓN' : 'COMPETICIÓN') + '</div>' +
       '<div class="ex-name" style="margin-top:4px;">' + WO2C.esc(c.name || 'Competición') + '</div>' +
       '<div class="ex-sub" style="margin-top:4px;">' + WO2C.esc([WO2C.fmt(c.day || c.startDate, { weekday:'long', day:'numeric', month:'long' }), c.place, c.category].filter(Boolean).join(' · ')) + '</div></div>' +
       (t !== null ? '<div style="text-align:right;flex-shrink:0;"><div style="font-family:ArchivoBlack,sans-serif;font-size:28px;color:var(--t-accent2);">' + t + ' kg</div><div class="ex-sub">total</div></div>' : '') +
     '</div>' +
     '<div style="font-size:16px;color:var(--muted);margin-top:10px;">Objetivo: arrancada <b style="color:var(--chalk)">' + (g.sn || '—') + '</b> · 2T <b style="color:var(--chalk)">' + (g.cj || '—') + '</b> · total <b style="color:var(--chalk)">' + (g.total || '—') + '</b></div>' +
-    '<div style="margin-top:12px;"><span style="display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border-radius:12px;background:var(--t-accent);color:var(--t-ink);font-weight:800;font-size:16px;">' + (WO2C.hasResults(c.results) ? 'Ver resultados' : 'Anotar resultados') + ' ›</span></div>';
+    '<div class="wo2-comp-go" style="margin-top:12px;"><span style="display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border-radius:12px;background:var(--t-accent);color:var(--t-ink);font-weight:800;font-size:16px;">' + (WO2C.hasResults(c.results) ? 'Ver resultados' : 'Anotar resultados') + ' ›</span></div>';
+  const off = wo2CompOff(c);
+  if (off){
+    card.style.cssText = 'border:2px solid var(--red,#d9534f) !important;cursor:pointer;opacity:.92;';
+    const k = card.querySelector('.wo2-comp-k'); if (k){ k.textContent = '🚫 NO PARTICIPO'; k.style.color = 'var(--red,#d9534f)'; }
+    const go = card.querySelector('.wo2-comp-go'); if (go) go.remove();
+  }
+  const ob = wo2CompOffBox(c); if (ob) card.appendChild(ob);
   card.onclick = onOpen;
   return card;
 }
@@ -76,6 +153,7 @@ function wo2RenderCompsScreen(){
       '<div class="ex-name" style="margin:2px 0 6px;">' + WO2C.esc(WO2C.fmt(open.day || open.startDate)) + '</div>' +
       (open.category ? '<div style="font-size:16px;color:var(--muted);">Categoría: <b style="color:var(--chalk)">' + WO2C.esc(open.category) + '</b></div>' : '') +
       (open.notes ? '<div style="white-space:pre-wrap;margin-top:12px;background:var(--surface-2);border-radius:12px;padding:12px;font-size:16px;line-height:1.5;">' + WO2C.esc(open.notes) + '</div>' : '');
+    { const ob = wo2CompOffBox(open); if (ob) info.appendChild(ob); }
     section.appendChild(info);
     const box = el('div'); section.appendChild(box);
     const coach = !!WO2.coachView;
