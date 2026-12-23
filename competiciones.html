@@ -7,8 +7,8 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20261223185452';</script>
-<script src="update.js?v=20261223185452"></script>
+<script>window.WO2_VERSION='20261223185612';</script>
+<script src="update.js?v=20261223185612"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <meta name="theme-color" content="#0d1117">
@@ -180,12 +180,12 @@
   </div>
 </div>
 
-<script src="firebase-init.js?v=20261223185452"></script>
-<script src="branding.js?v=20261223185452"></script>
-<script src="categorias-oficiales.js?v=20261223185452"></script>
-<script src="calendario-oficial.js?v=20261223185452"></script>
-<script src="competicion.js?v=20261223185452"></script>
-<script src="roles.js?v=20261223185452"></script>
+<script src="firebase-init.js?v=20261223185612"></script>
+<script src="branding.js?v=20261223185612"></script>
+<script src="categorias-oficiales.js?v=20261223185612"></script>
+<script src="calendario-oficial.js?v=20261223185612"></script>
+<script src="competicion.js?v=20261223185612"></script>
+<script src="roles.js?v=20261223185612"></script>
 <script>
   const W = WO2C;
   let CLUB = null, ME = null, MYNAME = '', ATHLETES = [], COMPS = [], CUR = null, OPEN = null;
@@ -214,9 +214,38 @@
   });
 
   // ---------- Lista ----------
+  // Las competiciones que se añadieron desde el calendario oficial se ponen al día
+  // solas (nombre, lugar y fechas) cuando el calendario oficial cambia.
+  let SYNCED = false;
+  async function syncOficial(){
+    if (SYNCED) return 0; SYNCED = true;
+    const OF = window.WO2_OFICIAL || []; let n = 0;
+    for (const c of COMPS){
+      if (!c.officialId) continue;
+      const o = OF.find(x=> x.id === c.officialId); if (!o) continue;
+      const want = { name:o.name, place:o.place, startDate:o.startDate, endDate:o.endDate || o.startDate };
+      if (!Object.keys(want).some(k=> (c[k] || '') !== want[k])) continue;
+      try{
+        await compsRef().doc(c.id).update(Object.assign({ updatedAt: Date.now() }, want));
+        for (const uid of (c.athleteUids || [])){
+          const ref = athRef(uid).collection('competitions').doc(c.id);
+          const s = await ref.get(); if (!s.exists) continue;
+          const upd = Object.assign({}, want);
+          const d = s.data().day; if (!d || d < want.startDate || d > want.endDate) upd.day = want.startDate;
+          await ref.set(upd, { merge:true });
+        }
+        Object.assign(c, want); n++;
+      }catch(e){ console.warn('syncOficial', c.id, e); }
+    }
+    return n;
+  }
   async function loadList(){
     const s = await compsRef().get();
     COMPS = s.docs.map(d=>({ id:d.id, ...d.data() }));
+    const nSync = await syncOficial();
+    if (nSync){ try{ const t = document.createElement('div'); t.className = 'msg ok'; t.style.cssText = 'margin:10px 0;font-size:16px;';
+      t.textContent = '🔄 ' + nSync + (nSync === 1 ? ' competición puesta al día' : ' competiciones puestas al día') + ' con el calendario oficial (lugar y fechas).';
+      $('nextList').before(t); setTimeout(()=> t.remove(), 9000); }catch(e){} }
     const t = W.today();
     const next = COMPS.filter(c=> (c.endDate || c.startDate) >= t).sort((a,b)=> a.startDate < b.startDate ? -1 : 1);
     const past = COMPS.filter(c=> (c.endDate || c.startDate) < t).sort((a,b)=> a.startDate > b.startDate ? -1 : 1);
