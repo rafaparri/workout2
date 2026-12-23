@@ -6,9 +6,11 @@
 //   cats: 'menores' (sub-15, sub-17, sub-18), 'junior', 'sub23', 'absoluto', 'master', 'tecnica'
 //   sex:  'FM' (femenino y masculino), 'F' o 'M'
 //   scope: 'and' (Andalucía · FAH), 'es' (España) o 'int' (internacional)
-window.WO2_OFICIAL_ACTUALIZADO = '20 de diciembre de 2026';
+window.WO2_OFICIAL_ACTUALIZADO = '23 de diciembre de 2026';
 // Cambios del calendario oficial (la app avisa al entrenador): { id, date, title, text }
 window.WO2_OFICIAL_CAMBIOS = [
+  { id:'2026-12-master-2027', date:'23 de diciembre de 2026', title:'Añadido el XII Campeonato de España Máster (Oviedo)',
+    text:'Según el calendario del Comité Español de Halterofilia Máster: el XII Campeonato de España Máster será del 30 de abril al 2 de mayo de 2027 en el Polideportivo de Ventanielles (Oviedo). Se añaden también el Europeo Máster 2028 (Azerbaiyán, junio, por confirmar) y el Mundial Máster 2029 (Haugesund, Noruega).' },
   { id:'2026-12-fah-2027', date:'20 de diciembre de 2026', title:'Añadido el calendario 2027 de la Federación Andaluza (FAH)',
     text:'Se añaden los campeonatos de Andalucía 2027 (Máster el 6 de febrero en Málaga; Absoluto y Sub-17 el 3-4 de abril; Técnica por equipos el 12 de junio en San José de la Rinconada; Técnica de dos tiempos el 11 de diciembre en El Ejido) y las demás fechas nacionales e internacionales que recoge la FAH. Los campeonatos de Andalucía Sub-15, Júnior y Sub-18, Técnica de arrancada y Mixto por parejas aún no tienen fecha.' },
   { id:'2026-12-rfeh-2027-v0', date:'1 de diciembre de 2026', title:'Publicado el calendario español 2027 (versión provisional)',
@@ -34,6 +36,7 @@ window.WO2_OFICIAL = [
   { id:'2027-wmg-kansai', name:'World Masters Games 2027 Kansai · Halterofilia (y Campeonato del Mundo Máster IMWA)', place:'Naruto, Tokushima (Japón)', startDate:'2027-05-16', endDate:'2027-05-24', scope:'int', org:'Máster', cats:['master'], sex:'FM', note:'El 15 de mayo es día de acreditaciones, sin competición' },
   { id:'2027-esp-abs', name:'Campeonato de España Absoluto y por Federaciones', place:'Sede por determinar', startDate:'2027-06-05', endDate:'2027-06-06', scope:'es', org:'RFEH', cats:['absoluto'], sex:'FM', note:'Calendario RFEH 2027 provisional (versión 0); fecha y sede por confirmar' },
   { id:'2027-liga-3', name:'III Jornada Liga de Clubes', place:'Sedes autonómicas', startDate:'2027-06-20', endDate:'2027-06-20', scope:'es', org:'RFEH', cats:['absoluto'], sex:'FM', note:'Calendario RFEH 2027 provisional (versión 0); fecha por confirmar' },
+  { id:'2027-esp-master', name:'XII Campeonato de España Máster', place:'Polideportivo de Ventanielles, Oviedo (Asturias)', startDate:'2027-04-30', endDate:'2027-05-02', scope:'es', org:'Máster', cats:['master'], sex:'FM' },
   { id:'2027-eu-masters', name:'Campeonato de Europa Máster', place:'Peurunka, Laukaa (Finlandia)', startDate:'2027-08-04', endDate:'2027-08-13', scope:'int', org:'Máster', cats:['master'], sex:'FM' },
   { id:'2027-mundo-abs', name:'Campeonato del Mundo Absoluto', place:'Ereván (Armenia)', startDate:'2027-09-21', endDate:'2027-10-03', scope:'int', org:'IWF', cats:['absoluto'], sex:'FM', note:'Fechas por confirmar por la IWF' },
   // --- Calendario 2027 de la Federación Andaluza (FAH), añadido el 20-dic-2026 ---
@@ -55,5 +58,7 @@ window.WO2_OFICIAL = [
   { id:'2027-oderpokal', name:'Oderpokal Cup', place:'Fráncfort del Óder (Alemania)', startDate:'2027-11-13', endDate:'2027-11-14', scope:'int', org:'Internacional', cats:['absoluto'], sex:'FM', note:'Según el calendario FAH 2027' },
   { id:'2027-iwf-qualifier-2', name:'II IWF Qualifier', place:'Caracas (Venezuela)', startDate:'2027-11-13', endDate:'2027-11-24', scope:'int', org:'IWF', cats:['absoluto'], sex:'FM', note:'Según el calendario FAH 2027' },
   { id:'2027-and-tecnica-2t', name:'Campeonato de Andalucía de Técnica de Dos Tiempos', place:'El Ejido (Almería)', startDate:'2027-12-11', endDate:'2027-12-11', scope:'and', org:'FAH', cats:['tecnica'], sex:'FM' },
-  { id:'2028-mundo-masters', name:'Campeonato del Mundo Máster', place:'Corbera de Llobregat (Barcelona)', startDate:'2028-07-27', endDate:'2028-08-05', scope:'int', org:'Máster', cats:['master'], sex:'FM', note:'Fechas por confirmar' }
+  { id:'2028-mundo-masters', name:'Campeonato del Mundo Máster', place:'Pavelló Municipal d\'Esports, Corbera de Llobregat (Barcelona)', startDate:'2028-07-27', endDate:'2028-08-05', scope:'int', org:'Máster', cats:['master'], sex:'FM' },
+  { id:'2028-eu-masters', name:'Campeonato de Europa Máster', place:'Azerbaiyán', startDate:'2028-06-01', endDate:'2028-06-30', scope:'int', org:'Máster', cats:['master'], sex:'FM', note:'En junio; sede y fechas exactas por confirmar' },
+  { id:'2029-mundo-masters', name:'Campeonato del Mundo Máster', place:'Haugesund (Noruega)', startDate:'2029-10-04', endDate:'2029-10-13', scope:'int', org:'Máster', cats:['master'], sex:'FM', note:'Fechas aproximadas' }
 ];
