@@ -546,7 +546,7 @@ function wo2WeekRange(start){
 # Las librerías pesadas (leer Excel/PDF, reconocer texto, crear PDF) solo hacen
 # falta al subir archivos o generar informes: se descargan después de abrir.
 for tag in ['<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>\n',
-            '<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.6.82/pdf.min.js"></script>\n',
+            '<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>\n',
             '<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>\n',
             '<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>\n']:
     patch(tag, '')
@@ -554,13 +554,13 @@ patch("</body>", """<script>
 // WorkOut 2.0: librerías pesadas en segundo plano, cuando la app ya se ve
 (function(){
   var LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
-              'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.6.82/pdf.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
               'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js',
               'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
   function go(){
     LIBS.forEach(function(src){
       var s = document.createElement('script'); s.src = src; s.async = true;
-      if (src.indexOf('pdf.min.js') > 0) s.onload = function(){ if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.6.82/pdf.worker.min.js'; };
+      if (src.indexOf('pdf.min.js') > 0) s.onload = function(){ if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; };
       document.head.appendChild(s);
     });
   }

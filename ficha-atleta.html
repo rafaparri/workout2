@@ -7,8 +7,8 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20261223185612';</script>
-<script src="update.js?v=20261223185612"></script>
+<script>window.WO2_VERSION='20261228183219';</script>
+<script src="update.js?v=20261228183219"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -94,8 +94,8 @@
     </div>
 
     <div class="card">
-      <label>Subir programación (Excel)</label>
-      <input type="file" id="fileInput" accept=".xlsx,.xls">
+      <label>Subir programación (Excel o PDF del box)</label>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.pdf,application/pdf">
       <label for="weekStart" style="margin-top:6px;">Fechas de la semana (lunes)</label>
       <input type="date" id="weekStart" style="width:100%;padding:12px;margin-bottom:12px;">
       <div id="weekRange" class="stDetail" style="margin:-6px 0 12px;"></div>
@@ -137,9 +137,10 @@
   </div>
 </div>
 
-<script src="firebase-init.js?v=20261223185612"></script>
-<script src="status.js?v=20261223185612"></script>
-<script src="roles.js?v=20261223185612"></script>
+<script src="firebase-init.js?v=20261228183219"></script>
+<script src="status.js?v=20261228183219"></script>
+<script src="pdf-plan.js?v=1"></script>
+<script src="roles.js?v=20261228183219"></script>
 <script>
 const DICT = {
   1:"Arrancada", 2:"Arr. encima de la rodilla", 3:"Arr. debajo de la rodilla",
@@ -409,6 +410,55 @@ function parseWorkbook(workbook){
   const rows = XLSX.utils.sheet_to_json(sheet, { header:1, raw:true, defval:null });
   return parseRows(rows);
 }
+
+// ---------- Ampliar una semana ya subida con otro archivo de la misma semana ----------
+const WO2_DAYNAME = { L:'Lunes', M:'Martes', X:'Miércoles', J:'Jueves', V:'Viernes', S:'Sábado', D:'Domingo' };
+function wo2ExOf(e){ return (e || []).filter(x=> x && x.type === 'exercise'); }
+function wo2Sig(e){ return JSON.stringify(wo2ExOf(e).map(x=> [x.code == null ? null : String(x.code), (x.name || '').toLowerCase(), (x.sets || []).map(s=> [s.kg, s.series, s.reps])])); }
+async function wo2MergeIntoSameWeek(plansCol, meta, days, progRef){
+  const snap = await plansCol.get();
+  const plans = snap.docs.map(d=> Object.assign({ id: d.id }, d.data()));
+  let target = null;
+  if (meta.week != null) target = plans.filter(p=> p.meta && p.meta.week === meta.week).sort((a,b)=> (b.uploadedAt||0) - (a.uploadedAt||0))[0] || null;
+  if (!target && meta.startDate) target = plans.find(p=> p.meta && p.meta.startDate === meta.startDate) || null;
+  if (!target) return null;
+  // Lo que el atleta ya ha marcado en esa semana no se toca nunca
+  let marks = {};
+  try{
+    const m = await (progRef || plansCol.parent.collection('progress').doc('main')).get();
+    if (m.exists){ const d = m.data(); marks = Object.assign({}, d.checks || {}, d.seriesProgress || {}, d.notes || {});
+      const x = d.wo2x || {}; Object.keys(x).forEach(k=>{ if (x[k] && typeof x[k] === 'object') Object.assign(marks, x[k]); }); }
+  }catch(e){}
+  const hasMarks = d=> Object.keys(marks).some(k=> (k === target.id + '|' + d || k.startsWith(target.id + '|' + d + '|')) && marks[k]);
+  const tDays = target.days || {};
+  const added = [], replaced = [], kept = [];
+  DAY_ORDER.forEach(d=>{
+    if (!wo2ExOf(days[d]).length) return;
+    if (!wo2ExOf(tDays[d]).length){ tDays[d] = days[d]; added.push(d); }
+    else if (wo2Sig(tDays[d]) === wo2Sig(days[d])) return;
+    else if (hasMarks(d)) kept.push(d);
+    else { tDays[d] = days[d]; replaced.push(d); }
+  });
+  await plansCol.doc(target.id).set({ days: tDays, updatedAt: Date.now() }, { merge: true });
+  const wk = target.meta && target.meta.week != null ? 'la semana ' + target.meta.week : 'la semana ya subida';
+  const txt = ds=> ds.map(d=> WO2_DAYNAME[d]).join(', ');
+  let out = 'Es de ' + wk + ': se ha ampliado, no se ha creado otra.';
+  if (added.length) out += ' Añadido: ' + txt(added) + '.';
+  if (replaced.length) out += ' Actualizado: ' + txt(replaced) + '.';
+  if (kept.length) out += ' No cambiado porque el atleta ya lo había marcado: ' + txt(kept) + '.';
+  if (!added.length && !replaced.length && !kept.length) out += ' El archivo no traía nada nuevo.';
+  return out;
+}
+function wo2LoadPdfJs(){
+  if (window.pdfjsLib) return Promise.resolve();
+  return new Promise((ok, ko)=>{
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = ()=>{ window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(); };
+    sc.onerror = ()=> ko(new Error('no se ha podido cargar el lector de PDF'));
+    document.head.appendChild(sc);
+  });
+}
 function planId(meta){
   return 'w' + (meta.week ?? 'x') + '_' + (meta.jornada ? meta.jornada.replace(/\s+/g,'').slice(0,20) : 'plan') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 }
@@ -496,8 +546,16 @@ function planId(meta){
     msg.textContent = 'Leyendo…'; msg.className = 'msg';
     try{
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type:'array' });
-      const result = parseWorkbook(wb);
+      const isPdf = /\.pdf$/i.test(file.name || '') || file.type === 'application/pdf';
+      let result;
+      if (isPdf){
+        await wo2LoadPdfJs();
+        result = await wo2TryBoxPdf(buf);
+        if (!result) result = { ok:false, error:'este PDF no tiene el formato del box (A calentamiento, B halterofilia, C preparación física)' };
+      } else {
+        const wb = XLSX.read(buf, { type:'array' });
+        result = parseWorkbook(wb);
+      }
       if (!result.ok){
         msg.textContent = 'No se ha podido leer el archivo (' + result.error + ').';
         msg.className = 'msg err';
@@ -509,10 +567,23 @@ function planId(meta){
 
       const ws = wo2Monday(document.getElementById('weekStart').value);
       if (ws) meta.startDate = ws;
+      else if (isPdf && meta.startDate) meta.startDate = wo2Monday(meta.startDate) || meta.startDate;
+      const plansCol = db.collection('clubs').doc(currentClubId).collection('athletes').doc(athleteUid).collection('plans');
+      // ¿Es otro archivo de una semana ya subida (p. ej. primero el lunes y luego el miércoles)?
+      // Entonces se AMPLÍA esa semana en vez de crear otra.
+      const merged = await wo2MergeIntoSameWeek(plansCol, meta, result.days,
+        db.collection('clubs').doc(currentClubId).collection('athletes').doc(athleteUid).collection('progress').doc('main'));
+      if (merged){
+        await athleteRef().update({ needsReview: true, lastUploadAt: Date.now() });
+        msg.textContent = merged; msg.className = 'msg ok';
+        fileInput.value = '';
+        const snap0 = await athleteRef().get(); renderAthlete(snap0.data()); loadPlans();
+        return;
+      }
       const id = planId(meta);
       const plan = { id, meta, days: result.days, uploadedAt: Date.now() };
-      await db.collection('clubs').doc(currentClubId).collection('athletes').doc(athleteUid)
-        .collection('plans').doc(id).set(plan);
+      if (result.dayDates && Object.keys(result.dayDates).length) plan.dayDates = result.dayDates;
+      await plansCol.doc(id).set(plan);
       await athleteRef().update({ needsReview: true, lastUploadAt: Date.now() });
 
       msg.textContent = 'Subido correctamente.';

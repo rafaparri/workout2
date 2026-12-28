@@ -14,6 +14,9 @@ h = open(path, encoding='utf-8').read()
 MARK = '/* ==== WO2 JUNTAR SEMANAS ==== */'
 
 JS = MARK + r'''
+// En WorkOut las semanas son del entrenador (se guardan en su ficha): allí se
+// juntan al subirlas desde la ficha del atleta, no aquí.
+function wo2IsWorkOut(){ try{ return typeof WO2 !== 'undefined' && !!WO2; }catch(e){ return true; } }
 function wo2ExOnly(entries){ return (entries || []).filter(e=> e && e.type === 'exercise'); }
 function wo2PlanExDays(p){ return DAY_ORDER.filter(d=> wo2ExOnly(p.days && p.days[d]).length); }
 function wo2DaySig(entries){
@@ -113,7 +116,7 @@ function wo2MergeTarget(newPlan){
   return clash ? null : last;
 }
 function wo2OfferMerge(newPlan, addNew){
-  if (typeof wo2Modal !== 'function') return false;
+  if (typeof wo2Modal !== 'function' || wo2IsWorkOut()) return false;
   const target = wo2MergeTarget(newPlan);
   if (!target) return false;
   const snap = JSON.stringify({ days: target.days, dayDates: target.dayDates || null, meta: target.meta, needsReview: !!target.needsReview });
@@ -142,6 +145,7 @@ function wo2OfferMerge(newPlan, addNew){
 // menos de 10 días de diferencia y la más nueva no tiene nada marcado,
 // la nueva se junta en la de antes (no se pierde nada).
 function wo2HealDup(){
+  if (wo2IsWorkOut()) return;
   try{
     const byAge = [...(state.plans || [])].sort((a,b)=> a.uploadedAt - b.uploadedAt);
     let changed = null;
@@ -225,7 +229,7 @@ if 'wo2OfferMerge(plan, addNew)' not in h:
 OLDB = '''      btns.appendChild(renBtn);
       const delBtn = el('button', null, '🗑');'''
 NEWB = '''      btns.appendChild(renBtn);
-      if (state.plans.length > 1){
+      if (state.plans.length > 1 && !(typeof wo2IsWorkOut === 'function' && wo2IsWorkOut())){
         const joinBtn = el('button', null, '🔗');
         joinBtn.title = 'Juntar con otra semana';
         joinBtn.style.cssText = 'background:none;border:1px solid var(--surface-3);color:var(--muted);width:34px;height:34px;border-radius:8px;cursor:pointer;flex-shrink:0;font-size:14px;';

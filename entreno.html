@@ -7,16 +7,14 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20261223185612';</script>
-<script src="update.js?v=20261223185612"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="firebase-init.js?v=20261223185612"></script>
-<script src="branding.js?v=20261223185612"></script>
-<script src="roles.js?v=20261223185612"></script>
+<script src="firebase-init.js"></script>
+<script src="branding.js"></script>
+<script src="roles.js"></script>
 <style>
 
 :root{
@@ -2092,6 +2090,20 @@ function wo2SparkList(points){
   return box;
 }
 </script>
+<style>
+.wo2-sec{ display:flex; align-items:center; gap:10px; margin:22px 0 10px; padding:12px 14px; border-radius:14px; background:var(--t-accent-soft, rgba(52,209,196,.12)); border:1.5px solid var(--t-accent-edge, var(--t-accent)); }
+.wo2-sec-i{ font-size:22px; } .wo2-sec b{ flex:1; font-size:20px; font-weight:900; color:var(--t-text); }
+.wo2-sec em{ font-style:normal; font-weight:800; font-size:14px; color:var(--t-accent2, var(--t-accent)); }
+.wo2-circ-t{ font-weight:900; font-size:18px; margin-bottom:4px; }
+.wo2-circ-i{ padding:9px 0; border-top:1px solid var(--t-line, var(--surface-3)); font-size:17px; line-height:1.35; }
+.wo2-circ-t + .wo2-circ-i{ border-top:0; }
+.wo2-circ-i b{ color:var(--t-accent2, var(--t-accent)); }
+.wo2-rounds{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.wo2-rounds button{ min-width:58px; min-height:46px; padding:0 10px; border-radius:12px; border:2px solid var(--t-edge, var(--surface-3)); background:transparent; color:var(--t-text); font-weight:800; font-size:15px; cursor:pointer; }
+.wo2-rounds button.on{ background:var(--t-accent); border-color:var(--t-accent); color:var(--t-ink); }
+.wo2-circ-ok{ margin-top:8px; font-weight:800; color:var(--t-good-fg, var(--t-good)); }
+.wo2-exnote{ margin-top:4px; font-size:15px; font-weight:700; color:var(--t-muted); }
+</style>
 <link rel="stylesheet" href="palette.css?v=4">
 <script src="palette.js?v=2"></script>
 <link rel="stylesheet" href="theme-entreno.css?v=4">
@@ -2136,7 +2148,7 @@ const DAY_ORDER = ['L','M','X','J','V','S','D'];
 const REST_WORDS = ['REST','DESCANSO'];
 
 if (window.pdfjsLib){
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.6.82/pdf.worker.min.js';
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
 /* ============== PARSER ============== */
@@ -2518,6 +2530,257 @@ async function extractGridFromPdf(arrayBuffer){
   return allRows;
 }
 
+/* ==== WO2 PDF BOX ==== */
+
+var WO2PDF_DAYS = { 'LUNES':'L', 'MARTES':'M', 'MIÉRCOLES':'X', 'MIERCOLES':'X', 'JUEVES':'J', 'VIERNES':'V', 'SÁBADO':'S', 'SABADO':'S', 'DOMINGO':'D' };
+var WO2PDF_MONTHS = { 'ENERO':1, 'FEBRERO':2, 'MARZO':3, 'ABRIL':4, 'MAYO':5, 'JUNIO':6, 'JULIO':7, 'AGOSTO':8, 'SEPTIEMBRE':9, 'SETIEMBRE':9, 'OCTUBRE':10, 'NOVIEMBRE':11, 'DICIEMBRE':12 };
+var WO2PDF_RM_KEYS = [ ['arr','Arrancada'], ['dt','Dos tiempos'], ['sq','Sentadilla trasera'], ['fs','Sentadilla frontal'] ];
+
+// Trozos de texto del PDF con su posición, página a página
+async function wo2PdfLines(arrayBuffer){
+  const src = arrayBuffer instanceof ArrayBuffer ? new Uint8Array(arrayBuffer.slice(0)) : new Uint8Array(arrayBuffer);
+  const doc = await window.pdfjsLib.getDocument({ data: src }).promise;
+  const pages = [];
+  for (let p = 1; p <= doc.numPages; p++){
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    pages.push(tc.items.map(it=> ({ s: (it.str || '').replace(/\s+/g,' ').trim(), x: it.transform[4], y: it.transform[5], w: it.width || 0 })).filter(it=> it.s));
+  }
+  return pages;
+}
+function wo2PdfIsBox(pages){
+  const t = pages.map(p=> p.map(i=> i.s).join(' ')).join(' ').toUpperCase();
+  return /A\)\s*CALENTAMIENTO|\bA\)\s/.test(t) && /HALTEROFILIA/.test(t) && /CALENTAMIENTO/.test(t);
+}
+// Mayúsculas → «Frase normal», respetando siglas
+function wo2PdfNice(s){
+  const keep = ['DB','KB','TRX','RPE','PM','HSPU','AMRAP','EMOM','RM'];
+  let t = String(s).toLowerCase().replace(/\s+/g,' ').trim();
+  t = t.replace(/[a-záéíóúñ]+/g, w=> keep.includes(w.toUpperCase()) ? w.toUpperCase() : w);
+  t = t.replace(/(\d)x(\d)/g, '$1×$2');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function wo2PdfBase(name){
+  const n = name.toLowerCase();
+  if (/snatch|arrancada/.test(n)) return 'arr';
+  if (/front squat|frontal/.test(n)) return 'fs';
+  if (/back squat|sentadilla/.test(n)) return 'sq';
+  if (/clean|jerk|push press|dos tiempos|envi[oó]n|cargada/.test(n)) return 'dt';
+  return null;
+}
+function wo2PdfReps(raw){
+  const r = String(raw).replace(/[()\s]/g,'');
+  if (/^\d+$/.test(r)) return { reps: Number(r), repsParts: null };
+  const bits = r.split('+');
+  if (bits.length > 1 && bits.every(b=> /^\d+$/.test(b))) return { reps: bits.reduce((a,b)=> a + Number(b), 0), repsParts: bits.map(Number) };
+  return { reps: parseInt(r, 10) || null, repsParts: null, repsRaw: raw };
+}
+// Agrupa una lista de trozos (de arriba abajo) en ejercicios: empieza uno nuevo
+// cuando la línea empieza por número; si no, es continuación del anterior.
+function wo2PdfItems(list){
+  const out = [];
+  list.sort((a,b)=> b.y - a.y || a.x - b.x).forEach(it=>{
+    if (!out.length || /^\d/.test(it.s)) out.push(it.s); else out[out.length-1] += ' ' + it.s;
+  });
+  return out.map(wo2PdfNice);
+}
+function wo2PdfRounds(t, def){
+  const T = String(t).toUpperCase();
+  const r1 = T.match(/(\d+)\s*RONDAS?/); if (r1) return Number(r1[1]);
+  const r2 = T.match(/(\d+)\s*[×X]\s*(\d+)/); if (r2) return Number(r2[1]);
+  return def;
+}
+// Analiza las páginas. rm = { arr, dt, sq, fs } en kg (puede faltar alguno).
+function wo2PdfParseBox(pages, rm){
+  rm = rm || {};
+  const days = {}; const dayDates = {}; let week = null, first = null;
+  const now = new Date();
+  pages.forEach(items=>{
+    const U = it=> it.s.toUpperCase();
+    // Día y fecha
+    let d = null;
+    items.forEach(it=>{
+      const mh = U(it).match(/^(LUNES|MARTES|MI[ÉE]RCOLES|JUEVES|VIERNES|S[ÁA]BADO|DOMINGO)\s+(\d{1,2})\s+([A-ZÁÉÍÓÚ]+)/);
+      if (mh && !d){
+        d = WO2PDF_DAYS[mh[1]] || WO2PDF_DAYS[mh[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'')];
+        const mo = WO2PDF_MONTHS[mh[3]];
+        if (mo){
+          let y = now.getFullYear();
+          if (mo <= 2 && now.getMonth() >= 10) y++;
+          if (mo >= 11 && now.getMonth() <= 1) y--;
+          dayDates[d] = y + '-' + String(mo).padStart(2,'0') + '-' + String(mh[2]).padStart(2,'0');
+        }
+      }
+      const mw = U(it).match(/^SEMANA\s+(\d{1,3})/); if (mw) week = Number(mw[1]);
+    });
+    if (!d) return;
+    const yOf = re=> { const f = items.find(it=> re.test(U(it))); return f ? f.y : null; };
+    const yA = yOf(/^A\)$|^A\)\s/), yB = yOf(/^B\)$|^B\)\s/), yC = yOf(/^C\)$|^C\)\s/);
+    const yTop = yA != null ? yA + 20 : 9999;
+    const inBand = (it, hi, lo)=> it.y < hi && it.y > lo;
+    const skip = it=> /^[A-C]\)$/.test(U(it)) || /^(CALENTAMIENTO|HALTEROFILIA|PREPARACI[ÓO]N F[ÍI]SICA|POST ?ENTRENO)$/.test(U(it));
+    const out = [];
+    // A) Calentamiento
+    if (yA != null){
+      const band = items.filter(it=> inBand(it, yTop, yB != null ? yB : -1) && !skip(it));
+      const rTxt = band.find(it=> /^\d+\s*RONDAS?$/.test(U(it)));
+      const rounds = rTxt ? wo2PdfRounds(rTxt.s, 3) : 3;
+      const its = band.filter(it=> it !== rTxt);
+      out.push({ type:'circuit', section:'warm', title: rounds + ' rondas', rounds, items: wo2PdfItems(its) });
+    }
+    // B) Halterofilia
+    if (yB != null){
+      const band = items.filter(it=> inBand(it, yB + 6, yC != null ? yC : -1) && !skip(it));
+      const isSet = it=> /\d+(?:[.,]\d+)?\s*%\s*\d+\s*[×xX]/.test(it.s);
+      const setRows = [];
+      band.filter(isSet).forEach(it=>{
+        let r = setRows.find(r=> Math.abs(r.y - it.y) < 8);
+        if (!r){ r = { y: it.y, parts: [], names: [] }; setRows.push(r); }
+        r.parts.push(it);
+      });
+      band.filter(it=> !isSet(it)).forEach(it=>{
+        if (!setRows.length) return;
+        const r = setRows.reduce((a,b)=> Math.abs(b.y - it.y) < Math.abs(a.y - it.y) ? b : a);
+        r.names.push(it);
+      });
+      setRows.sort((a,b)=> b.y - a.y).forEach(r=>{
+        const clean = r.names.filter(i=> !/^[\/·|]+$/.test(i.s)).sort((a,b)=> b.y - a.y || a.x - b.x);
+        const left = clean.filter(i=> i.x < 330), right = clean.filter(i=> i.x >= 330);
+        let head = left[0] ? left[0].s : 'Ejercicio';
+        let note = left.slice(1).concat(right).map(i=> i.s).join(' ').replace(/\s*·\s*$/,'').replace(/\s*·\s*/g,' · ');
+        const mNote = head.match(/\s(PAUSA|TEMPO|BAJADA|\().*$/i);
+        if (mNote){ note = (head.slice(mNote.index).trim() + ' ' + note).trim(); head = head.slice(0, mNote.index).trim(); }
+        const txt = r.parts.sort((a,b)=> a.x - b.x).map(i=> i.s).join(' / ').replace(/\s+/g,' ');
+        const base = wo2PdfBase(head);
+        const re = /(\d+(?:[.,]\d+)?)\s*%\s*(\d+)\s*[×xX]\s*(\(\s*[\d+\s]+\)|\d+(?:\s*\+\s*\d+)*)/g;
+        const sets = []; let m;
+        while ((m = re.exec(txt))){
+          const pct = parseFloat(m[1].replace(',','.'));
+          const rp = wo2PdfReps(m[3]);
+          const kg = base && rm[base] ? Math.round(rm[base] * pct / 100) : null;
+          const s = { kg, pct, series: Number(m[2]), reps: rp.reps, repsParts: rp.repsParts };
+          if (rp.repsRaw) s.repsRaw = rp.repsRaw;
+          if (kg == null) s.kgRaw = pct + ' %';
+          sets.push(s);
+        }
+        if (!sets.length) return;
+        const e = { type:'exercise', code:null, name: wo2PdfNice(head), section:'main', sets };
+        if (note) e.note = wo2PdfNice(note.replace(/^\(|\)$/g,''));
+        out.push(e);
+      });
+    }
+    // C) Preparación física → post entreno, por columnas C1, C2, C3…
+    if (yC != null){
+      const band = items.filter(it=> it.y < yC + 6 && !skip(it));
+      const heads = band.filter(it=> /^C\d+\s*[·.\-–]/.test(U(it))).sort((a,b)=> a.x - b.x);
+      const cols = heads.map(h=> ({ h, c: h.x + h.w / 2, list: [] }));
+      const splits = cols.slice(1).map((c, i)=> (cols[i].c + c.c) / 2);
+      band.filter(it=> !heads.includes(it)).forEach(it=>{
+        if (!cols.length) return;
+        let k = 0; while (k < splits.length && it.x >= splits[k] - 60) k++;
+        const col = cols[Math.min(k, cols.length - 1)];
+        if (it.y < col.h.y) col.list.push(it);
+      });
+      cols.forEach(c=>{
+        const t = c.h.s.replace(/^C(\d+)\s*[·.\-–]\s*/i, '');
+        out.push({ type:'circuit', section:'post', title: 'C' + c.h.s.match(/^C(\d+)/i)[1] + ' · ' + wo2PdfNice(t), rounds: wo2PdfRounds(t, 3), items: wo2PdfItems(c.list) });
+      });
+    }
+    days[d] = out;
+    if (dayDates[d] && (!first || dayDates[d] < first)) first = dayDates[d];
+  });
+  const ok = Object.keys(days).length > 0;
+  return { ok, days, dayDates, meta: { week, startDate: first || null, source:'pdf-box' }, needsReview: false };
+}
+// Pide los máximos para pasar % a kg (se recuerdan para la próxima vez)
+function wo2PdfAskRM(defaults){
+  return new Promise(resolve=>{
+    let saved = {}; try{ saved = JSON.parse(localStorage.getItem('wo2_pdf_rm') || '{}'); }catch(e){}
+    const v = Object.assign({}, saved, defaults || {});
+    const bg = document.createElement('div');
+    bg.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;';
+    const box = document.createElement('div');
+    box.style.cssText = 'width:100%;max-width:520px;background:var(--t-surface,#161d27);color:var(--t-text,#e8eef4);border-radius:22px 22px 0 0;padding:22px 18px 28px;font-family:inherit;max-height:92vh;overflow:auto;';
+    box.innerHTML = '<div style="font-size:22px;font-weight:900;margin-bottom:6px">Máximos para pasar % a kilos</div>' +
+      '<div style="font-size:16px;color:var(--t-muted,#b2bfcc);margin-bottom:14px;line-height:1.4">El PDF trae porcentajes. Con estos máximos se calculan los kilos de cada peso. Se recuerdan para la próxima semana.</div>';
+    const inputs = {};
+    WO2PDF_RM_KEYS.forEach(([k, label])=>{
+      const row = document.createElement('label');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:18px;font-weight:800;';
+      row.textContent = label;
+      const inp = document.createElement('input'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.min = '0'; inp.step = '0.5';
+      inp.value = v[k] != null ? v[k] : ''; inp.placeholder = 'kg';
+      inp.style.cssText = 'width:110px;min-height:50px;font-size:20px;font-weight:800;text-align:center;border-radius:12px;border:2px solid var(--t-edge,#33435a);background:var(--t-surface2,#1b2430);color:inherit;';
+      inputs[k] = inp; row.appendChild(inp); box.appendChild(row);
+    });
+    const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'Calcular y subir';
+    ok.style.cssText = 'width:100%;min-height:54px;margin-top:14px;border:0;border-radius:14px;background:var(--t-accent,#34d1c4);color:var(--t-ink,#06201d);font-size:18px;font-weight:900;cursor:pointer;';
+    ok.onclick = ()=>{
+      const rm = {};
+      Object.keys(inputs).forEach(k=>{ const n = parseFloat(String(inputs[k].value).replace(',','.')); if (n > 0) rm[k] = n; });
+      try{ localStorage.setItem('wo2_pdf_rm', JSON.stringify(rm)); }catch(e){}
+      bg.remove(); resolve(rm);
+    };
+    box.appendChild(ok);
+    bg.appendChild(box); document.body.appendChild(bg);
+  });
+}
+// Punto de entrada: devuelve el resultado listo, o null si el PDF no es de este formato
+async function wo2TryBoxPdf(arrayBuffer, rmDefaults){
+  if (!window.pdfjsLib) return null;
+  const pages = await wo2PdfLines(arrayBuffer);
+  if (!wo2PdfIsBox(pages)) return null;
+  const rm = await wo2PdfAskRM(rmDefaults);
+  return wo2PdfParseBox(pages, rm);
+}
+
+// ---------- Apartados del día: calentamiento · entreno · post entreno ----------
+var WO2_SECTIONS = { warm:['🔥','Calentamiento'], main:['🏋️','Entreno'], post:['💪','Post entreno'] };
+function wo2DayHasSections(entries){ return (entries || []).some(e=> e && e.type === 'circuit'); }
+function wo2SectionOf(e){ return e.type === 'circuit' ? (e.section || 'post') : (e.section || 'main'); }
+function wo2RoundsKey(plan, day, idx){ return plan.id + '|' + day + '|' + idx; }
+function wo2RoundsGet(plan, day, idx){ const x = wo2X(); x.rounds = x.rounds || {}; return x.rounds[wo2RoundsKey(plan, day, idx)] || []; }
+function wo2SectionHeader(key, entries){
+  const s = WO2_SECTIONS[key] || WO2_SECTIONS.main;
+  const h = document.createElement('div'); h.className = 'wo2-sec';
+  let n = '';
+  if (key === 'main'){ const k = entries.filter(e=> e.type === 'exercise' && wo2SectionOf(e) === 'main').length; n = k + (k === 1 ? ' ejercicio' : ' ejercicios'); }
+  else { const k = entries.filter(e=> e.type === 'circuit' && wo2SectionOf(e) === key).length; n = k + (k === 1 ? ' bloque' : ' bloques'); }
+  h.innerHTML = '<span class="wo2-sec-i">' + s[0] + '</span><b>' + s[1] + '</b><em>' + n + '</em>';
+  return h;
+}
+function renderCircuitCard(plan, day, entry, idx){
+  const card = el('div','ex-card wo2-circ');
+  if (entry.title) card.appendChild(el('div','wo2-circ-t', entry.title));
+  (entry.items || []).forEach(t=>{
+    const row = el('div','wo2-circ-i');
+    const m = String(t).match(/^([\d][\d\/–\-″′".,+]*(?:\s*m\b)?)\s+(.*)$/);
+    if (m){ const b = document.createElement('b'); b.textContent = m[1]; row.appendChild(b); row.appendChild(document.createTextNode(' ' + m[2])); }
+    else row.textContent = t;
+    card.appendChild(row);
+  });
+  const done = wo2RoundsGet(plan, day, idx);
+  const rr = el('div','wo2-rounds');
+  const n = Math.max(1, Math.min(12, entry.rounds || 3));
+  for (let i = 0; i < n; i++){
+    const b = el('button', done[i] ? 'on' : '', 'Ronda ' + (i + 1));
+    b.type = 'button';
+    b.onclick = ()=>{
+      const x = wo2X(); x.rounds = x.rounds || {};
+      const k = wo2RoundsKey(plan, day, idx);
+      const arr = (x.rounds[k] || []).slice(); arr[i] = !arr[i];
+      if (arr.some(Boolean)) x.rounds[k] = arr; else delete x.rounds[k];
+      wo2Save(); render();
+    };
+    rr.appendChild(b);
+  }
+  card.appendChild(rr);
+  const nDone = done.filter(Boolean).length;
+  if (nDone) card.appendChild(el('div','wo2-circ-ok', nDone >= n ? '✅ Hecho' : nDone + ' de ' + n + ' rondas'));
+  return card;
+}
+
+/* ==== FIN WO2 PDF BOX ==== */
 async function parsePdf(arrayBuffer){
   const rows = await extractGridFromPdf(arrayBuffer);
   return parseRows(rows);
@@ -3383,7 +3646,7 @@ function tonnage(dayEntries){
   let t = 0;
   (dayEntries||[]).forEach(e=>{
     if (e.type === 'exercise'){
-      e.sets.forEach(s=>{ t += (s.kg||0) * (s.series||1) * (s.reps||1); });
+      e.sets.forEach(s=>{ const r = (typeof wo2RepsNum === 'function' ? wo2RepsNum(s) : parseFloat(s.reps)) || 1; t += (Number(s.kg)||0) * (Number(s.series)||1) * r; });
     }
   });
   return t;
@@ -3831,6 +4094,9 @@ function renderUpload(){
 }
 
 /* ==== WO2 JUNTAR SEMANAS ==== */
+// En WorkOut las semanas son del entrenador (se guardan en su ficha): allí se
+// juntan al subirlas desde la ficha del atleta, no aquí.
+function wo2IsWorkOut(){ try{ return typeof WO2 !== 'undefined' && !!WO2; }catch(e){ return true; } }
 function wo2ExOnly(entries){ return (entries || []).filter(e=> e && e.type === 'exercise'); }
 function wo2PlanExDays(p){ return DAY_ORDER.filter(d=> wo2ExOnly(p.days && p.days[d]).length); }
 function wo2DaySig(entries){
@@ -3930,7 +4196,7 @@ function wo2MergeTarget(newPlan){
   return clash ? null : last;
 }
 function wo2OfferMerge(newPlan, addNew){
-  if (typeof wo2Modal !== 'function') return false;
+  if (typeof wo2Modal !== 'function' || wo2IsWorkOut()) return false;
   const target = wo2MergeTarget(newPlan);
   if (!target) return false;
   const snap = JSON.stringify({ days: target.days, dayDates: target.dayDates || null, meta: target.meta, needsReview: !!target.needsReview });
@@ -3959,6 +4225,7 @@ function wo2OfferMerge(newPlan, addNew){
 // menos de 10 días de diferencia y la más nueva no tiene nada marcado,
 // la nueva se junta en la de antes (no se pierde nada).
 function wo2HealDup(){
+  if (wo2IsWorkOut()) return;
   try{
     const byAge = [...(state.plans || [])].sort((a,b)=> a.uploadedAt - b.uploadedAt);
     let changed = null;
@@ -4022,7 +4289,7 @@ function handleFile(file){
         result = await parseImageOrScannedPdf(canvas, (p)=>{ state.ocrProgress = p; render(); });
         state.ocrBusy = false;
       } else if (isPdf){
-        result = await parsePdf(buf);
+        result = (typeof wo2TryBoxPdf === 'function' ? await wo2TryBoxPdf(buf) : null) || await parsePdf(buf);
         if (!result.ok){
           // no text layer found -- fall back to OCR by rendering the page(s) as images
           state.ocrBusy = true; state.ocrProgress = 0; render();
@@ -4058,6 +4325,7 @@ function handleFile(file){
       }
       const id = planId(meta);
       const plan = { id, meta, days: result.days, uploadedAt: Date.now(), needsReview: !!result.needsReview };
+      if (result.dayDates && Object.keys(result.dayDates).length) plan.dayDates = result.dayDates;
       const addNew = ()=>{
         state.plans.push(plan);
         persistUserData();
@@ -4246,7 +4514,16 @@ function renderApp(plan){
       section.appendChild(emptyWrap);
     }
 
+    const wo2Secs = wo2DayHasSections(entries); let wo2LastSec = null;
     (wo2DayHidden(plan, state.activeDay) ? [] : entries).forEach((entry, idx)=>{
+      if (wo2Secs && (entry.type === 'exercise' || entry.type === 'circuit')){
+        const sk = wo2SectionOf(entry);
+        if (sk !== wo2LastSec){ section.appendChild(wo2SectionHeader(sk, entries)); wo2LastSec = sk; }
+      }
+      if (entry.type === 'circuit'){
+        section.appendChild(renderCircuitCard(plan, state.activeDay, entry, idx));
+        return;
+      }
       if (entry.type === 'rest'){
         section.appendChild(el('div','note-card', 'Descanso'));
         return;
@@ -4281,7 +4558,7 @@ function renderApp(plan){
 function renderExerciseCard(plan, day, entry, idx){
   const card = el('div','ex-card');
   const top = el('div','ex-top');
-  top.appendChild(el('div','ex-code', String(entry.code)));
+  if (entry.code != null && entry.code !== '') top.appendChild(el('div','ex-code', String(entry.code)));
   const info = el('div','ex-info');
   const nameText = entry.name || ('Código ' + entry.code + ' (sin identificar)');
   info.appendChild(el('div','ex-name' + (entry.name?'':' unknown'), entry.name ? wo2WithCode(nameText, entry) : nameText));
@@ -4293,6 +4570,7 @@ function renderExerciseCard(plan, day, entry, idx){
     subBits.push((avgInfo?avgInfo.icon+' ':'') + 'media ' + avg.toFixed(1));
   }
   info.appendChild(el('div','ex-sub', subBits.join(' · ')));
+  if (entry.note) info.appendChild(el('div','wo2-exnote', '📝 ' + entry.note));
   top.appendChild(info);
   const entryKey = day + '|' + idx;
   const delBtn = el('button', null, '🗑');
@@ -4803,7 +5081,7 @@ function renderFlashcardOverlay(plan){
 
   const topBar = el('div','fc-top');
   const titleWrap = el('div');
-  titleWrap.appendChild(el('div','fc-name', entry.name ? wo2WithCode(entry.name, entry) : ('Código '+entry.code)));
+  titleWrap.appendChild(el('div','fc-name', entry.name ? wo2WithCode(entry.name, entry) : (entry.code != null ? 'Código '+entry.code : 'Ejercicio')));
   titleWrap.appendChild(el('div','fc-progress', (cardIdx+1)+' / '+totalCards));
   topBar.appendChild(titleWrap);
 
@@ -5321,9 +5599,10 @@ function renderAnalyticsScreen(){
     const card = el('div','ex-card');
     card.style.cursor = 'default';
     const top2 = el('div','ex-top');
-    top2.appendChild(el('div','ex-code', code));
+    const codeOk = code != null && code !== '' && code !== 'undefined' && code !== 'null';
+    if (codeOk) top2.appendChild(el('div','ex-code', code));
     const info = el('div','ex-info');
-    info.appendChild(el('div','ex-name', data.name ? data.name + ' (' + code + ')' : ('Código '+code)));
+    info.appendChild(el('div','ex-name', data.name ? data.name + (codeOk ? ' (' + code + ')' : '') : ('Código '+code)));
     const totalOk = data.points.reduce((a,p)=>a+p.ok,0);
     const totalBad = data.points.reduce((a,p)=>a+p.bad,0);
     const totalMarked = totalOk+totalBad;
@@ -5453,7 +5732,7 @@ function renderHistorySheet(){
         render();
       };
       btns.appendChild(renBtn);
-      if (state.plans.length > 1){
+      if (state.plans.length > 1 && !(typeof wo2IsWorkOut === 'function' && wo2IsWorkOut())){
         const joinBtn = el('button', null, '🔗');
         joinBtn.title = 'Juntar con otra semana';
         joinBtn.style.cssText = 'background:none;border:1px solid var(--surface-3);color:var(--muted);width:34px;height:34px;border-radius:8px;cursor:pointer;flex-shrink:0;font-size:14px;';
@@ -8683,7 +8962,7 @@ function wo2ShowBootError(msg){
 })();
 
 </script>
-<script src="competicion.js?v=20261223185612"></script>
+<script src="competicion.js?v=1"></script>
 <script>
 // WorkOut 2.0 · Competiciones en la app del atleta (lo inserta build_entreno.py).
 // Lee sus fichas de competición en  WO2.base/competitions/{compId}  y las
@@ -8885,7 +9164,7 @@ function wo2RenderCompsScreen(){
 }
 
 </script>
-<script src="google-config.js?v=20261223185612"></script>
+<script src="google-config.js?v=2"></script>
 <script>
 // ===== WorkOut 2.0 · Vídeos de las series en Google Drive =====
 // Cada vídeo grabado (o añadido) se guarda primero en el móvil, en una cola,
@@ -9619,13 +9898,13 @@ function wo2WeekRange(start){
 // WorkOut 2.0: librerías pesadas en segundo plano, cuando la app ya se ve
 (function(){
   var LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
-              'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.6.82/pdf.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
               'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js',
               'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
   function go(){
     LIBS.forEach(function(src){
       var s = document.createElement('script'); s.src = src; s.async = true;
-      if (src.indexOf('pdf.min.js') > 0) s.onload = function(){ if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.6.82/pdf.worker.min.js'; };
+      if (src.indexOf('pdf.min.js') > 0) s.onload = function(){ if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; };
       document.head.appendChild(s);
     });
   }
