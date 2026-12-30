@@ -7,8 +7,8 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20261228183219';</script>
-<script src="update.js?v=20261228183219"></script>
+<script>window.WO2_VERSION='20261230172410';</script>
+<script src="update.js?v=20261230172410"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -137,10 +137,10 @@
   </div>
 </div>
 
-<script src="firebase-init.js?v=20261228183219"></script>
-<script src="status.js?v=20261228183219"></script>
+<script src="firebase-init.js?v=20261230172410"></script>
+<script src="status.js?v=20261230172410"></script>
 <script src="pdf-plan.js?v=1"></script>
-<script src="roles.js?v=20261228183219"></script>
+<script src="roles.js?v=20261230172410"></script>
 <script>
 const DICT = {
   1:"Arrancada", 2:"Arr. encima de la rodilla", 3:"Arr. debajo de la rodilla",
@@ -419,7 +419,10 @@ async function wo2MergeIntoSameWeek(plansCol, meta, days, progRef){
   const snap = await plansCol.get();
   const plans = snap.docs.map(d=> Object.assign({ id: d.id }, d.data()));
   let target = null;
-  if (meta.week != null) target = plans.filter(p=> p.meta && p.meta.week === meta.week).sort((a,b)=> (b.uploadedAt||0) - (a.uploadedAt||0))[0] || null;
+  // Solo es «la misma semana» si coinciden las fechas (o, sin fechas, si se subió hace menos de 10 días):
+  // así no se mezcla con una «Semana 2» de un ciclo anterior.
+  const sameDates = p=> meta.startDate && p.meta && p.meta.startDate ? p.meta.startDate === meta.startDate : (Date.now() - (p.uploadedAt || 0) < 10 * 86400000);
+  if (meta.week != null) target = plans.filter(p=> p.meta && p.meta.week === meta.week && sameDates(p)).sort((a,b)=> (b.uploadedAt||0) - (a.uploadedAt||0))[0] || null;
   if (!target && meta.startDate) target = plans.find(p=> p.meta && p.meta.startDate === meta.startDate) || null;
   if (!target) return null;
   // Lo que el atleta ya ha marcado en esa semana no se toca nunca
@@ -446,7 +449,9 @@ async function wo2MergeIntoSameWeek(plansCol, meta, days, progRef){
   if (added.length) out += ' Añadido: ' + txt(added) + '.';
   if (replaced.length) out += ' Actualizado: ' + txt(replaced) + '.';
   if (kept.length) out += ' No cambiado porque el atleta ya lo había marcado: ' + txt(kept) + '.';
-  if (!added.length && !replaced.length && !kept.length) out += ' El archivo no traía nada nuevo.';
+  const same = DAY_ORDER.filter(d=> wo2ExOf(days[d]).length && !added.includes(d) && !replaced.includes(d) && !kept.includes(d));
+  if (same.length) out += ' Ya estaba igual: ' + txt(same) + '.';
+  if (!added.length && !replaced.length) out += ' La semana ya estaba subida: el atleta ya la tiene.';
   return out;
 }
 function wo2LoadPdfJs(){
