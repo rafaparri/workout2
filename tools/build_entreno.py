@@ -118,6 +118,22 @@ ADAPTER = r'''
 const WO2 = { uid:null, clubId:null, base:null, progressTimer:null, profileTimer:null, isCoach:false,
               coachView:false, viewedUid:null, coachComments:{},
               coachDays:{}, pushedOverride:{} };
+// Progreso: solo los documentos que hacen falta para abrir la app. Antes se leía
+// la colección entera, que incluye las imágenes de los vídeos analizados
+// (frames_…, ~100-200 KB cada una) y hacía que la app tardara mucho en abrir.
+function wo2ProgressDocs(){
+  const col = WO2.base.collection('progress');
+  const one = id=> col.doc(id).get().catch(()=>null);
+  let ovs;
+  try{
+    const FP = firebase.firestore.FieldPath.documentId();
+    ovs = col.where(FP, '>=', 'plan_').where(FP, '<', 'plan`').get().then(q=> q.docs).catch(()=> null);
+  }catch(e){ ovs = Promise.resolve(null); }
+  return Promise.all([one('main'), one('profile'), one('videos'), ovs]).then(([m, pr, v, ov])=>{
+    if (ov === null) return col.get();   // por si la consulta por nombre fallara: como antes
+    return { docs: [m, pr, v].filter(d=> d && d.exists).concat(ov) };
+  });
+}
 function wo2OverrideDocId(planId){ return 'plan_' + String(planId).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,140); }
 // Solo se guardan los ejercicios que el atleta ha cambiado ("L|0": ejercicio);
 // el resto sigue saliendo de la programación del entrenador, así que si el
@@ -374,7 +390,7 @@ function wo2ShowBootError(msg){
       WO2.coachView ? Promise.resolve(null) : db.collection('users').doc(user.uid).get().catch(()=>null),
       WO2.base.collection('coachNotes').doc('comments').get().catch(()=>null),
       WO2.base.collection('plans').get(),
-      WO2.base.collection('progress').get()
+      wo2ProgressDocs()
     ]);
     let dataP = null;
     try{

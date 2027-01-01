@@ -421,8 +421,10 @@ function wo2FramesPrefetch(ids){
 (function(){
   let n = 0;
   const go = ()=>{
-    if (typeof WO2 === 'undefined' || !WO2.base || !Array.isArray(WO2.videos)){ if (++n < 60) setTimeout(go, 1000); return; }
-    wo2FramesPrefetch(WO2.videos.filter(v=> v.analysis && v.analysis.text).map(v=> v.id));
+    if (typeof WO2 === 'undefined' || !WO2.base || !Array.isArray(WO2.videos)){ if (++n < 60) setTimeout(go, 2000); return; }
+    // Solo las de las últimas 3 semanas (las que pueden salir en el informe), y sin prisa
+    const lim = Date.now() - 21 * 86400000;
+    wo2FramesPrefetch(WO2.videos.filter(v=> v.analysis && v.analysis.text && (v.createdAt || 0) > lim).map(v=> v.id));
   };
-  setTimeout(go, 1500);
+  setTimeout(go, 8000);
 })();

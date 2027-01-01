@@ -7,16 +7,16 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20270101110108';</script>
-<script src="update.js?v=20270101110108"></script>
+<script>window.WO2_VERSION='20270101120437';</script>
+<script src="update.js?v=20270101120437"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="firebase-init.js?v=20270101110108"></script>
-<script src="branding.js?v=20270101110108"></script>
-<script src="roles.js?v=20270101110108"></script>
+<script src="firebase-init.js?v=20270101120437"></script>
+<script src="branding.js?v=20270101120437"></script>
+<script src="roles.js?v=20270101120437"></script>
 <style>
 
 :root{
@@ -8578,6 +8578,22 @@ function renderWeekReportOverlay(plan){
 const WO2 = { uid:null, clubId:null, base:null, progressTimer:null, profileTimer:null, isCoach:false,
               coachView:false, viewedUid:null, coachComments:{},
               coachDays:{}, pushedOverride:{} };
+// Progreso: solo los documentos que hacen falta para abrir la app. Antes se leía
+// la colección entera, que incluye las imágenes de los vídeos analizados
+// (frames_…, ~100-200 KB cada una) y hacía que la app tardara mucho en abrir.
+function wo2ProgressDocs(){
+  const col = WO2.base.collection('progress');
+  const one = id=> col.doc(id).get().catch(()=>null);
+  let ovs;
+  try{
+    const FP = firebase.firestore.FieldPath.documentId();
+    ovs = col.where(FP, '>=', 'plan_').where(FP, '<', 'plan`').get().then(q=> q.docs).catch(()=> null);
+  }catch(e){ ovs = Promise.resolve(null); }
+  return Promise.all([one('main'), one('profile'), one('videos'), ovs]).then(([m, pr, v, ov])=>{
+    if (ov === null) return col.get();   // por si la consulta por nombre fallara: como antes
+    return { docs: [m, pr, v].filter(d=> d && d.exists).concat(ov) };
+  });
+}
 function wo2OverrideDocId(planId){ return 'plan_' + String(planId).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,140); }
 // Solo se guardan los ejercicios que el atleta ha cambiado ("L|0": ejercicio);
 // el resto sigue saliendo de la programación del entrenador, así que si el
@@ -8834,7 +8850,7 @@ function wo2ShowBootError(msg){
       WO2.coachView ? Promise.resolve(null) : db.collection('users').doc(user.uid).get().catch(()=>null),
       WO2.base.collection('coachNotes').doc('comments').get().catch(()=>null),
       WO2.base.collection('plans').get(),
-      WO2.base.collection('progress').get()
+      wo2ProgressDocs()
     ]);
     let dataP = null;
     try{
@@ -8964,7 +8980,7 @@ function wo2ShowBootError(msg){
 })();
 
 </script>
-<script src="competicion.js?v=20270101110108"></script>
+<script src="competicion.js?v=20270101120437"></script>
 <script>
 // WorkOut 2.0 · Competiciones en la app del atleta (lo inserta build_entreno.py).
 // Lee sus fichas de competición en  WO2.base/competitions/{compId}  y las
@@ -9166,7 +9182,7 @@ function wo2RenderCompsScreen(){
 }
 
 </script>
-<script src="google-config.js?v=20270101110108"></script>
+<script src="google-config.js?v=20270101120437"></script>
 <script>
 // ===== WorkOut 2.0 · Vídeos de las series en Google Drive =====
 // Cada vídeo grabado (o añadido) se guarda primero en el móvil, en una cola,
@@ -9875,10 +9891,12 @@ function wo2FramesPrefetch(ids){
 (function(){
   let n = 0;
   const go = ()=>{
-    if (typeof WO2 === 'undefined' || !WO2.base || !Array.isArray(WO2.videos)){ if (++n < 60) setTimeout(go, 1000); return; }
-    wo2FramesPrefetch(WO2.videos.filter(v=> v.analysis && v.analysis.text).map(v=> v.id));
+    if (typeof WO2 === 'undefined' || !WO2.base || !Array.isArray(WO2.videos)){ if (++n < 60) setTimeout(go, 2000); return; }
+    // Solo las de las últimas 3 semanas (las que pueden salir en el informe), y sin prisa
+    const lim = Date.now() - 21 * 86400000;
+    wo2FramesPrefetch(WO2.videos.filter(v=> v.analysis && v.analysis.text && (v.createdAt || 0) > lim).map(v=> v.id));
   };
-  setTimeout(go, 1500);
+  setTimeout(go, 8000);
 })();
 
 </script>
