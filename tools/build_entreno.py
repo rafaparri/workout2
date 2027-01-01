@@ -602,7 +602,7 @@ patch("  // day section\n  const section = el('div','day-section');\n",
 patch("    } else {\n      plate.textContent = '+';\n    }\n",
       "    } else {\n      plate.textContent = wo2CompsOn(plan, d).length ? '🏆' : '+';\n    }\n    if (wo2CompsOn(plan, d).length) plate.classList.add('plate-comp');\n")
 COMP_JS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'entreno_competiciones.js'), encoding='utf-8').read()
-patch("<script>\n// WorkOut 2.0: fechas de la semana", '<script src="competicion.js?v=1"></script>\n<script>\n' + COMP_JS + "\n</script>\n<script>\n// WorkOut 2.0: fechas de la semana")
+patch("<script>\n// WorkOut 2.0: fechas de la semana", '<script src="competicion.js?v=1"></script>\n<script src="calendario-oficial.js?v=1"></script>\n<script src="calendario-vista.js?v=1"></script>\n<script>\n' + COMP_JS + "\n</script>\n<script>\n// WorkOut 2.0: fechas de la semana")
 # Cambios del atleta: fondos oscuros.
 patch("  edited: { bg:'#fde9da', border:'#e07b39',", "  edited: { bg:'var(--t-chg-bg)', border:'var(--t-chg)',")
 patch("  added:  { bg:'#dff3e5', border:'#2e9a52',", "  added:  { bg:'var(--t-good-bg)', border:'var(--t-good)',")

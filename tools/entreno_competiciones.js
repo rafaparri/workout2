@@ -184,6 +184,32 @@ function wo2RenderCompsScreen(){
     return wrap;
   }
 
+  // Pestañas: mis competiciones · calendario oficial
+  const tabs = el('div'); tabs.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;';
+  [['mine','🏆 Mis competiciones'],['cal','📅 Calendario oficial']].forEach(([k, t])=>{
+    const on = (state.compsTab || 'mine') === k;
+    const b = el('button', null, t); b.type = 'button';
+    b.style.cssText = 'flex:1;min-width:150px;min-height:50px;border-radius:14px;font-weight:900;font-size:16px;cursor:pointer;' +
+      (on ? 'background:var(--t-accent);color:var(--t-ink);border:2px solid var(--t-accent);' : 'background:transparent;color:var(--chalk);border:2px solid var(--surface-3);');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.onclick = ()=>{ state.compsTab = k; render(); };
+    tabs.appendChild(b);
+  });
+  section.appendChild(tabs);
+  if (state.compsTab === 'cal'){
+    const box = el('div'); section.appendChild(box);
+    if (!window.WO2OfCal || !window.WO2_OFICIAL){ box.appendChild(el('div','empty-day','No se ha podido cargar el calendario oficial. Pulsa «Actualizar».')); return wrap; }
+    const norm = x=> String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+    WO2OfCal.mount(box, {
+      esc: WO2C.esc, range: WO2C.range, today: WO2C.today,
+      mine: o=>{
+        const c = WO2_COMPS.list.find(c=> c.officialId === o.id || (norm(c.name) === norm(o.name) && c.startDate === o.startDate));
+        return c ? { label: 'Estás apuntado · Ver tus objetivos', open: ()=>{ state.compOpen = c.id; state.compsTab = 'mine'; render(); } } : null;
+      },
+      notMine: ()=> WO2.coachView ? 'El atleta no está apuntado. Apúntalo desde «Competiciones» en el panel del entrenador.' : 'No estás apuntado. Si quieres ir, díselo a tu entrenador: él te apunta desde su panel.'
+    });
+    return wrap;
+  }
   const t = WO2C.today();
   const next = WO2_COMPS.list.filter(c=> (c.day || c.startDate) >= t).sort((a,b)=> (a.day||a.startDate) < (b.day||b.startDate) ? -1 : 1);
   const past = WO2_COMPS.list.filter(c=> (c.day || c.startDate) < t).sort((a,b)=> (a.day||a.startDate) > (b.day||b.startDate) ? -1 : 1);
