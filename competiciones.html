@@ -7,8 +7,8 @@
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<script>window.WO2_VERSION='20270101085244';</script>
-<script src="update.js?v=20270101085244"></script>
+<script>window.WO2_VERSION='20270101110108';</script>
+<script src="update.js?v=20270101110108"></script>
 <meta name="apple-mobile-web-app-title" content="WorkOut 2.0">
 <meta name="application-name" content="WorkOut 2.0">
 <meta name="theme-color" content="#0d1117">
@@ -61,6 +61,34 @@
   .empty{ color:var(--muted-2); font-size:16px; padding:18px 0; }
   .msg{ font-size:15px; margin-top:10px; }
   .filters{ display:flex; flex-direction:column; gap:12px; margin-bottom:8px; }
+.ofCal{ background:var(--surface); border:1px solid var(--surface-3); border-radius:20px; padding:14px; margin:14px 0; }
+  .ofNav{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .ofNav h2{ margin:0; font-size:24px; }
+  .ofNav button{ min-width:52px; min-height:48px; border-radius:14px; border:2px solid var(--t-edge); background:transparent; color:var(--chalk); font:900 20px Archivo,sans-serif; cursor:pointer; width:auto; margin:0; }
+  .ofGrid{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+  .ofDow{ text-align:center; font-weight:800; font-size:13px; color:var(--muted-2); padding:4px 0; }
+  .ofDay{ min-height:64px; border-radius:12px; background:var(--surface-2); border:1px solid var(--surface-3); padding:5px; display:flex; flex-direction:column; gap:3px; text-align:left; font:inherit; color:var(--chalk); cursor:default; width:auto; margin:0; min-width:0; }
+  .ofDay.out{ opacity:.35; } .ofDay.has{ cursor:pointer; border-color:var(--t-accent); }
+  .ofDay.today{ outline:3px solid var(--t-accent); outline-offset:-2px; }
+  .ofDay .num{ font-weight:900; font-size:16px; }
+  .ofChip{ display:block; border-radius:6px; padding:3px 6px; font-size:13px; font-weight:800; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff; background:var(--c); }
+  .ofDots{ display:flex; gap:3px; flex-wrap:wrap; } .ofDots i{ width:13px; height:13px; border-radius:50%; background:var(--c); display:block; }
+  @media (max-width:700px){ .ofChip{ display:none; } .ofDay{ min-height:54px; } }
+  @media (min-width:701px){ .ofDots{ display:none; } .ofDay{ min-height:96px; } }
+  .ofLeg{ display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; font-size:15px; font-weight:700; color:var(--muted); }
+  .ofLeg i{ display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--c); margin-right:6px; vertical-align:-1px; }
+  .ofMonth{ margin-top:14px; display:grid; gap:10px; }
+  .ofItem{ display:flex; gap:12px; align-items:center; text-align:left; background:var(--surface-2); border:1px solid var(--surface-3); border-left:6px solid var(--c); border-radius:14px; padding:12px 14px; color:var(--chalk); font:inherit; cursor:pointer; width:100%; margin:0; }
+  .ofItem b{ display:block; font-size:17px; } .ofItem span{ display:block; color:var(--muted); font-size:15px; margin-top:2px; }
+  .ofItem .dt{ min-width:64px; font-weight:900; font-size:15px; color:var(--t-accent2,var(--t-accent)); }
+  .ofModal{ position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.6); display:flex; align-items:flex-end; justify-content:center; }
+  .ofModal.hidden{ display:none; }
+  .ofBox{ position:relative; width:100%; max-width:560px; max-height:90vh; overflow:auto; background:var(--surface); color:var(--chalk); border-radius:22px 22px 0 0; padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px)); }
+  @media (min-width:701px){ .ofModal{ align-items:center; } .ofBox{ border-radius:22px; } }
+  .ofX{ position:absolute; top:12px; right:12px; width:46px; height:46px; border-radius:50%; border:2px solid var(--t-edge); background:transparent; color:var(--chalk); font-size:20px; cursor:pointer; margin:0; }
+  .ofBox h3{ margin:0 44px 8px 0; font-size:24px; line-height:1.15; }
+  .ofBox .row{ display:flex; gap:10px; margin:8px 0; font-size:17px; } .ofBox .row b{ min-width:92px; color:var(--muted-2); font-size:15px; padding-top:2px; }
+  .ofBox .btn{ margin-top:14px; }
   .fRow{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .fRow .lbl{ font-size:15px; font-weight:800; color:var(--muted-2); min-width:96px; }
   .fBtn{ min-height:46px; padding:0 16px; border-radius:999px; border:2px solid var(--t-edge); background:transparent; color:var(--chalk); font:800 16px Archivo,sans-serif; cursor:pointer; width:auto; margin:0; }
@@ -126,12 +154,17 @@
     <div id="newsOfi"></div>
     <details class="cats" id="catsBox"></details>
     <div class="filters">
+      <div class="fRow" id="fView"><span class="lbl">Ver</span></div>
       <div class="fRow" id="fCat"><span class="lbl">Categoría</span></div>
       <div class="fRow" id="fSex"><span class="lbl">Sexo</span></div>
       <div class="fRow" id="fScope"><span class="lbl">Dónde</span></div>
     </div>
+    <div id="oCal"></div>
     <div id="oList"></div>
     <div class="srcNote" id="oSrc"></div>
+  </div>
+  <div id="ofModal" class="ofModal hidden" role="dialog" aria-modal="true">
+    <div class="ofBox"><button type="button" class="ofX" id="ofX" aria-label="Cerrar">✕</button><div id="ofBody"></div></div>
   </div>
 
   <!-- Formulario (crear / editar) -->
@@ -180,12 +213,12 @@
   </div>
 </div>
 
-<script src="firebase-init.js?v=20270101085244"></script>
-<script src="branding.js?v=20270101085244"></script>
-<script src="categorias-oficiales.js?v=20270101085244"></script>
-<script src="calendario-oficial.js?v=20270101085244"></script>
-<script src="competicion.js?v=20270101085244"></script>
-<script src="roles.js?v=20270101085244"></script>
+<script src="firebase-init.js?v=20270101110108"></script>
+<script src="branding.js?v=20270101110108"></script>
+<script src="categorias-oficiales.js?v=20270101110108"></script>
+<script src="calendario-oficial.js?v=20270101110108"></script>
+<script src="competicion.js?v=20270101110108"></script>
+<script src="roles.js?v=20270101110108"></script>
 <script>
   const W = WO2C;
   let CLUB = null, ME = null, MYNAME = '', ATHLETES = [], COMPS = [], CUR = null, OPEN = null;
@@ -276,7 +309,7 @@
   $('newBtn').onclick = ()=> openForm(null);
 
   // ---------- Calendario oficial ----------
-  const OF = { cat:'all', sex:'all', scope:'all' };
+  const OF = { cat:'all', sex:'all', scope:'all', view:'cal', month:null };
   const CAT_TXT = { menores:'Sub-15/17/18', junior:'Júnior', sub23:'Sub-23', absoluto:'Absoluto', master:'Máster', tecnica:'Técnica' };
   const SCOPE_TXT = { and:'Andalucía', es:'España', int:'Internacional' };
   const SEX_TXT = { FM:'Femenino y masculino', F:'Femenino', M:'Masculino' };
@@ -290,17 +323,20 @@
     });
   }
   function drawOficial(){
-    filterRow('fCat', 'cat', [['all','Todas'],['menores','Sub-15/17/18'],['junior','Júnior / Sub-23'],['absoluto','Absoluto'],['master','Máster'],['tecnica','Técnica']]);
+    filterRow('fView', 'view', [['cal','📅 Calendario'],['list','☰ Lista']]);
+    filterRow('fCat', 'cat', [['all','Todas'],['absoluto','Absolutos'],['master','Másters'],['liga','Jornadas de liga'],['junior','Júnior / Sub-23'],['menores','Sub-15/17/18'],['tecnica','Técnica']]);
     filterRow('fSex', 'sex', [['all','Todos'],['F','Femenino'],['M','Masculino']]);
     filterRow('fScope', 'scope', [['all','Todas'],['and','Andalucía'],['es','España'],['int','Internacional']]);
     const t = W.today();
     const list = (window.WO2_OFICIAL || []).filter(o=>
       (o.endDate || o.startDate) >= t &&
-      (OF.cat === 'all' || o.cats.includes(OF.cat) || (OF.cat === 'junior' && o.cats.includes('sub23'))) &&
+      (OF.cat === 'all' || (OF.cat === 'liga' ? isLiga(o) : (o.cats.includes(OF.cat) || (OF.cat === 'junior' && o.cats.includes('sub23'))))) &&
       (OF.sex === 'all' || o.sex.indexOf(OF.sex) >= 0) &&
       (OF.scope === 'all' || o.scope === OF.scope || (OF.scope === 'es' && o.scope === 'and'))
     ).sort((a,b)=> a.startDate < b.startDate ? -1 : 1);
     const box = $('oList'); box.innerHTML = '';
+    drawCal(list);
+    if (OF.view === 'cal'){ box.style.display = 'none'; } else { box.style.display = ''; $('oCal').innerHTML = ''; }
     if (!list.length){ box.appendChild(Object.assign(document.createElement('div'), { className:'empty', textContent:'No hay competiciones con esos filtros. Prueba con «Todas» o crea una a mano.' })); }
     const g = document.createElement('div'); g.className = 'grid';
     list.forEach(o=>{
@@ -320,6 +356,90 @@
     box.appendChild(g);
     $('oSrc').textContent = 'Datos de los calendarios de la Federación Andaluza (FAH), la Federación Española (RFEH), el Comité Español de Halterofilia Máster, la Federación Europea (EWF) y la Internacional (IWF), revisados el ' + (window.WO2_OFICIAL_ACTUALIZADO || '') + '. Las fechas pueden cambiar: compruébalas antes de viajar. Si falta alguna, añádela con «+ Nueva a mano».';
   }
+
+  // ---------- Vista calendario ----------
+  function isLiga(o){ return /liga/i.test(o.name || '') || /liga/.test(o.id || ''); }
+  function ofColor(o){ return isLiga(o) ? '#d9822b' : o.cats.includes('master') ? '#8e5bd6' : o.scope === 'int' ? '#2f9e5b' : o.scope === 'and' ? '#c24d7f' : '#2f6fb3'; }
+  function ofShort(o){ return (o.name || '').replace(/^(Campeonato|Cto\.?) (de |del )?/i,'').replace(/Jornada Liga de Clubes/i,'Jornada Liga'); }
+  function ymd(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function drawCal(list){
+    const box = $('oCal'); box.innerHTML = '';
+    if (OF.view !== 'cal') return;
+    const today = W.today();
+    if (!OF.month){ const f = list[0] && list[0].startDate > today ? list[0].startDate : today; OF.month = f.slice(0,7); }
+    const [Y, M] = OF.month.split('-').map(Number);
+    const first = new Date(Y, M-1, 1);
+    const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+    const all = (window.WO2_OFICIAL || []).filter(o=> list.includes(o));
+    const on = d=> all.filter(o=> o.startDate <= d && (o.endDate || o.startDate) >= d);
+    const wrap = document.createElement('div'); wrap.className = 'ofCal';
+    let title = first.toLocaleDateString('es-ES', { month:'long', year:'numeric' }); title = title.charAt(0).toUpperCase() + title.slice(1);
+    wrap.innerHTML = '<div class="ofNav"><button type="button" id="ofPrev" aria-label="Mes anterior">‹</button><h2>' + W.esc(title) + '</h2><button type="button" id="ofNext" aria-label="Mes siguiente">›</button></div>';
+    const grid = document.createElement('div'); grid.className = 'ofGrid';
+    ['L','M','X','J','V','S','D'].forEach(x=> grid.insertAdjacentHTML('beforeend', '<div class="ofDow">' + x + '</div>'));
+    for (let i = 0; i < 42; i++){
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      if (i >= 35 && d.getMonth() !== M-1) break;
+      const key = ymd(d), evs = on(key);
+      const cell = document.createElement('button'); cell.type = 'button';
+      cell.className = 'ofDay' + (d.getMonth() !== M-1 ? ' out' : '') + (evs.length ? ' has' : '') + (key === today ? ' today' : '');
+      cell.innerHTML = '<span class="num">' + d.getDate() + '</span>' +
+        evs.slice(0,3).map(o=> '<span class="ofChip" style="--c:' + ofColor(o) + '">' + W.esc(ofShort(o)) + '</span>').join('') +
+        (evs.length > 3 ? '<span class="ofChip" style="--c:#667">+' + (evs.length - 3) + '</span>' : '') +
+        '<span class="ofDots">' + evs.map(o=> '<i style="--c:' + ofColor(o) + '"></i>').join('') + '</span>';
+      if (evs.length){
+        cell.setAttribute('aria-label', d.getDate() + ': ' + evs.map(o=> o.name).join(', '));
+        cell.onclick = ()=> evs.length === 1 ? ofShow(evs[0]) : ofShowDay(key, evs);
+      } else cell.disabled = true;
+      grid.appendChild(cell);
+    }
+    wrap.appendChild(grid);
+    wrap.insertAdjacentHTML('beforeend', '<div class="ofLeg"><span><i style="--c:#2f6fb3"></i>España</span><span><i style="--c:#c24d7f"></i>Andalucía</span><span><i style="--c:#2f9e5b"></i>Internacional</span><span><i style="--c:#8e5bd6"></i>Máster</span><span><i style="--c:#d9822b"></i>Jornada de liga</span></div>');
+    // Lista del mes debajo (grande, para el móvil)
+    const mk = OF.month;
+    const monthEvs = all.filter(o=> o.startDate.slice(0,7) <= mk && (o.endDate || o.startDate).slice(0,7) >= mk).sort((a,b)=> a.startDate < b.startDate ? -1 : 1);
+    const ml = document.createElement('div'); ml.className = 'ofMonth';
+    if (!monthEvs.length) ml.innerHTML = '<div class="empty">Este mes no hay competiciones con esos filtros.</div>';
+    monthEvs.forEach(o=>{
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ofItem'; b.style.setProperty('--c', ofColor(o));
+      b.innerHTML = '<span class="dt">' + W.esc(W.range(o.startDate, o.endDate)) + '</span><span style="margin:0;flex:1;min-width:0"><b>' + W.esc(o.name) + '</b><span>' + W.esc(o.place) + '</span></span>';
+      b.onclick = ()=> ofShow(o);
+      ml.appendChild(b);
+    });
+    wrap.appendChild(ml);
+    box.appendChild(wrap);
+    const move = n=>{ const d = new Date(Y, M-1+n, 1); OF.month = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); drawOficial(); };
+    $('ofPrev').onclick = ()=> move(-1); $('ofNext').onclick = ()=> move(1);
+  }
+  function ofOpen(html){ $('ofBody').innerHTML = ''; if (typeof html === 'string') $('ofBody').innerHTML = html; else $('ofBody').appendChild(html); $('ofModal').classList.remove('hidden'); $('ofX').focus(); }
+  function ofClose(){ $('ofModal').classList.add('hidden'); }
+  function ofShow(o){
+    const mine = COMPS.find(c=> c.officialId === o.id);
+    const d = document.createElement('div');
+    const row = (k, v)=> v ? '<div class="row"><b>' + k + '</b><span>' + W.esc(v) + '</span></div>' : '';
+    d.innerHTML = '<div class="kicker" style="color:' + ofColor(o) + '">' + W.esc(isLiga(o) ? 'Jornada de liga' : (SCOPE_TXT[o.scope] || '')) + '</div><h3>' + W.esc(o.name) + '</h3>' +
+      row('Fechas', W.range(o.startDate, o.endDate)) + row('Lugar', o.place) + row('Organiza', o.org) +
+      row('Categorías', o.cats.map(k=> CAT_TXT[k] || k).join(', ')) + row('Sexo', SEX_TXT[o.sex]) + row('Nota', o.note || '');
+    const b = document.createElement('button'); b.type = 'button';
+    if (mine){ b.className = 'btn ghost'; b.textContent = '✓ Ya está en tus competiciones · Abrir'; b.onclick = ()=>{ ofClose(); openDetail(mine.id); }; }
+    else { b.className = 'btn'; b.textContent = '+ Añadir y apuntar atletas'; b.onclick = async ()=>{ await addOficial(o, b); ofClose(); }; }
+    d.appendChild(b);
+    ofOpen(d);
+  }
+  function ofShowDay(key, evs){
+    const d = document.createElement('div');
+    d.innerHTML = '<h3>' + W.esc(new Date(key + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' })) + '</h3>';
+    const ml = document.createElement('div'); ml.className = 'ofMonth';
+    evs.forEach(o=>{
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ofItem'; b.style.setProperty('--c', ofColor(o));
+      b.innerHTML = '<span style="margin:0;flex:1;min-width:0"><b>' + W.esc(o.name) + '</b><span>' + W.esc(W.range(o.startDate, o.endDate)) + ' · ' + W.esc(o.place) + '</span></span>';
+      b.onclick = ()=> ofShow(o);
+      ml.appendChild(b);
+    });
+    d.appendChild(ml); ofOpen(d);
+  }
+  document.addEventListener('click', e=>{ if (e.target.id === 'ofModal' || e.target.id === 'ofX') ofClose(); });
+  document.addEventListener('keydown', e=>{ if (e.key === 'Escape') ofClose(); });
   async function addOficial(o, b){
     b.disabled = true; b.textContent = 'Añadiendo…';
     try{
